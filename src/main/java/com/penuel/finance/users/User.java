@@ -41,12 +41,8 @@ public class User {
 
     public User(String username, String email) {
         this.username = username;
-
-        if (email != null) {
-            this.email = email.toLowerCase();
-        } else {
-            this.email = null;
-        }
+        this.email = email != null ? email.toLowerCase() : null;
+        
     }
 
     public Long getId() {
