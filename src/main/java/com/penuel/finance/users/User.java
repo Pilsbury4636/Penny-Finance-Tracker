@@ -1,6 +1,7 @@
 package com.penuel.finance.users;
 
 import java.time.Instant;
+import java.util.Locale;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,9 +41,18 @@ public class User {
     }
 
     public User(String username, String email) {
-        this.username = username;
-        this.email = email != null ? email.toLowerCase() : null;
-        
+        this.username = normalizeUsername(username);
+        this.email = normalizeEmail(email);
+    }
+
+    /** Trims and lowercases a username; returns null for null. */
+    public static String normalizeUsername(String username) {
+        return username == null ? null : username.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Trims and lowercases an email; returns null for null. */
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     public Long getId() {
@@ -54,8 +64,9 @@ public class User {
     }
 
     public void setUsername(String username) {
-        this.username = username.toLowerCase();
+        this.username = normalizeUsername(username);
     }
+
     public String getEmail() {
         return email;
     }
@@ -63,6 +74,4 @@ public class User {
     public Instant getCreatedAt() {
         return createdAt;
     }
-
-
 }
