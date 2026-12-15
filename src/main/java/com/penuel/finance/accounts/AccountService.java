@@ -14,7 +14,7 @@ import com.penuel.finance.users.UserRepository;
 
 @Service
 public class AccountService {
-    
+
     private final AccountRepository accounts;
     private final UserRepository users;
     private final TransactionRepository transactions;
@@ -27,7 +27,6 @@ public class AccountService {
 
     @Transactional
     public Account create(Long userId, String name, AccountType type, BigDecimal openingBalance) {
-
         User user = users.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
@@ -43,19 +42,44 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<Account> getByUserId(Long userId) {
-        if (users.existsById(userId)) {
-            return accounts.findByUserId(userId);
-
-        } else {
+        if (!users.existsById(userId)) {
             throw new NotFoundException("User not found");
         }
+        return accounts.findByUserId(userId);
     }
 
     @Transactional(readOnly = true)
     public Account get(Long accountId, Long userId) {
-
         return accounts.findByIdAndUserId(accountId, userId)
-            .orElseThrow(() -> new NotFoundException("Account not found"));
-        
+                .orElseThrow(() -> new NotFoundException("Account not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal currentBalance(Long accountId, Long userId) {
+        Account account = get(accountId, userId);
+        return account.getOpeningBalance().add(transactions.sumForAccount(accountId));
+    }
+
+    @Transactional
+    public void rename(Long accountId, Long userId, String newName) {
+        Account account = get(accountId, userId);
+        String trimmedName = newName != null ? newName.trim() : null;
+        if (trimmedName == null || trimmedName.isEmpty()) {
+            throw new IllegalArgumentException("Account name is required");
+        }
+        if (!account.getName().equals(trimmedName)
+                && accounts.existsByUserIdAndName(userId, trimmedName)) {
+            throw new ConflictException("Account name already exists for this user");
+        }
+        account.setName(trimmedName);
+    }
+
+    @Transactional
+    public void delete(Long accountId, Long userId) {
+        Account account = get(accountId, userId);
+        if (transactions.existsByAccountId(accountId)) {
+            throw new ConflictException("Account has transactions");
+        }
+        accounts.delete(account);
     }
 }
