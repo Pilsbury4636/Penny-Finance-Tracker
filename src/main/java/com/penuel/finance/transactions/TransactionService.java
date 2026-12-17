@@ -1,0 +1,108 @@
+package com.penuel.finance.transactions;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.penuel.finance.accounts.Account;
+import com.penuel.finance.accounts.AccountService;
+import com.penuel.finance.category.Category;
+import com.penuel.finance.category.CategoryRepository;
+import com.penuel.finance.common.ConflictException;
+import com.penuel.finance.common.NotFoundException;
+
+@Service
+public class TransactionService {
+    private final AccountService accountService;
+    private final TransactionRepository transactions;
+    private final CategoryRepository categories;
+
+    public TransactionService(AccountService accountService, TransactionRepository transactions, CategoryRepository categories) {
+        this.transactions = transactions;
+        this.accountService = accountService; 
+        this.categories = categories;    
+    }
+
+    @Transactional
+    public Transaction create(Long userId, Long accountId, Long categoryId, TransactionType type, BigDecimal amount, LocalDate date, String description) {
+        Account account = accountService.get(accountId, userId);
+        validate(type, amount, date);
+        Category category = resolveCategory(categoryId);
+        return transactions.save(new Transaction(account, category, type, amount, date, cleanDescription(description)));
+    }
+
+    private Category resolveCategory(Long categoryId) {
+        if (categoryId == null) {
+            return null;
+        }
+        return categories.findById(categoryId)
+            .orElseThrow(() -> new NotFoundException("Category not found"));
+    }
+
+    private void validate(TransactionType type, BigDecimal amount, LocalDate date) {
+        if (type == null) {
+            throw new IllegalArgumentException("Type is required");
+        }
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than zero");
+        }
+        if (date == null) {
+            throw new IllegalArgumentException("Date is required");
+        }
+
+    }
+
+    private String cleanDescription(String description) {
+        if (description == null || description.isBlank()) {
+            return null;
+        }
+        return description.trim();
+    }
+
+    @Transactional(readOnly = true)
+    public Transaction get(Long transactionId, Long userId) {
+        return transactions.findByIdAndAccountUserId(transactionId, userId)
+            .orElseThrow(() -> new NotFoundException("Transaction not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Transaction> listForAccount(Long accountId, Long userId, Pageable pageable) {
+        accountService.get(accountId, userId);
+        return transactions.findByAccountIdOrderByDateDesc(accountId, pageable);
+
+    }
+
+    @Transactional(readOnly = true)
+    public List<Transaction> listForAccountBetween(Long accountId, Long userId, LocalDate from, LocalDate to) {
+        if (from == null || to == null || from.isAfter(to)) {
+            throw new IllegalArgumentException("Invalid date range");
+        }
+        accountService.get(accountId, userId);
+        return transactions.findByAccountIdAndDateBetweenOrderByDateDesc(accountId, from, to);
+    }
+
+    @Transactional
+    public Transaction update(Long transactionId, Long userId, Long categoryId, TransactionType type,
+                              BigDecimal amount, LocalDate date, String description) {
+        Transaction transaction = get(transactionId, userId);
+        validate(type, amount, date);
+
+        transaction.setCategory(resolveCategory(categoryId));
+        transaction.setTransactionType(type);
+        transaction.setAmount(amount);
+        transaction.setDate(date);
+        transaction.setDescription(cleanDescription(description));
+        return transaction;
+    }
+
+    @Transactional
+    public void delete(Long transactionId, Long userId) {
+        Transaction transaction = get(transactionId, userId);
+        transactions.delete(transaction);
+    }
+}
