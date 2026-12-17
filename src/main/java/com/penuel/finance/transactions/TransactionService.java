@@ -18,30 +18,31 @@ import com.penuel.finance.common.NotFoundException;
 
 @Service
 public class TransactionService {
+
     private final AccountService accountService;
     private final TransactionRepository transactions;
     private final CategoryRepository categories;
 
     public TransactionService(AccountService accountService, TransactionRepository transactions, CategoryRepository categories) {
         this.transactions = transactions;
-        this.accountService = accountService; 
-        this.categories = categories;    
+        this.accountService = accountService;
+        this.categories = categories;
     }
 
     @Transactional
     public Transaction create(Long userId, Long accountId, Long categoryId, TransactionType type, BigDecimal amount, LocalDate date, String description) {
         Account account = accountService.get(accountId, userId);
         validate(type, amount, date);
-        Category category = resolveCategory(categoryId);
+        Category category = resolveCategory(categoryId, userId);
         return transactions.save(new Transaction(account, category, type, amount, date, cleanDescription(description)));
     }
 
-    private Category resolveCategory(Long categoryId) {
+    private Category resolveCategory(Long categoryId, Long userId) {
         if (categoryId == null) {
             return null;
         }
-        return categories.findById(categoryId)
-            .orElseThrow(() -> new NotFoundException("Category not found"));
+        return categories.findByIdAndUserId(categoryId, userId)
+                .orElseThrow(() -> new NotFoundException("Category not found"));
     }
 
     private void validate(TransactionType type, BigDecimal amount, LocalDate date) {
@@ -67,7 +68,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public Transaction get(Long transactionId, Long userId) {
         return transactions.findByIdAndAccountUserId(transactionId, userId)
-            .orElseThrow(() -> new NotFoundException("Transaction not found"));
+                .orElseThrow(() -> new NotFoundException("Transaction not found"));
     }
 
     @Transactional(readOnly = true)
@@ -88,11 +89,11 @@ public class TransactionService {
 
     @Transactional
     public Transaction update(Long transactionId, Long userId, Long categoryId, TransactionType type,
-                              BigDecimal amount, LocalDate date, String description) {
+            BigDecimal amount, LocalDate date, String description) {
         Transaction transaction = get(transactionId, userId);
         validate(type, amount, date);
 
-        transaction.setCategory(resolveCategory(categoryId));
+        transaction.setCategory(resolveCategory(categoryId, userId));
         transaction.setTransactionType(type);
         transaction.setAmount(amount);
         transaction.setDate(date);

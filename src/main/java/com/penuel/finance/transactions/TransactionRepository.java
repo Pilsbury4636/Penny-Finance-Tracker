@@ -21,6 +21,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     boolean existsByAccountId(Long accountId);
 
+    boolean existsByCategoryId(Long categoryId);
+
     @Query("""
         select coalesce(sum(case
                    when t.transactionType = com.penuel.finance.transactions.TransactionType.INCOME
