@@ -10,7 +10,7 @@ public record AccountResponse(
     BigDecimal openingBalance,
     Instant createdAt
 ) {
-    pubic static AccountResponse from(Account account) {
+    public static AccountResponse from(Account account) {
         return new AccountResponse(
             account.getId(),
             account.getName(),
