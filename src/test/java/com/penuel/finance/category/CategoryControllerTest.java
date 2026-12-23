@@ -35,7 +35,7 @@ class CategoryControllerTest {
     private CategoryService categoryService;
 
     private static Category food() {
-        Category category = new Category(new User("penny", "penny@example.com"), "Food");
+        Category category = new Category(new User("penny", "penny@example.com", "test-hash"), "Food");
         ReflectionTestUtils.setField(category, "id", CATEGORY_ID);
         return category;
     }

@@ -37,12 +37,17 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @NotBlank
+    @Column(name = "password_hash", nullable = false, length = 100)
+    private String passwordHash;
+
     protected User() {
     }
 
-    public User(String username, String email) {
+    public User(String username, String email, String passwordHash) {
         this.username = normalizeUsername(username);
         this.email = normalizeEmail(email);
+        this.passwordHash = passwordHash;
     }
 
     /** Trims and lowercases a username; returns null for null. */
@@ -73,5 +78,9 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
     }
 }

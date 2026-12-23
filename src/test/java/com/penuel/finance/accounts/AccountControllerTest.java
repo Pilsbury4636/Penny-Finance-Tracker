@@ -38,7 +38,7 @@ class AccountControllerTest {
     private AccountService accountService;
 
     private static Account checking() {
-        Account account = new Account(new User("penny", "penny@example.com"), "Checking",
+        Account account = new Account(new User("penny", "penny@example.com", "test-hash"), "Checking",
                 AccountType.CHECKING, new BigDecimal("100"));
         ReflectionTestUtils.setField(account, "id", ACCOUNT_ID);
         return account;

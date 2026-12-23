@@ -16,6 +16,8 @@ import com.penuel.finance.users.UserService;
 @Import(TestcontainersConfiguration.class)
 public abstract class ServiceTest {
 
+    protected static final String PASSWORD = "test-password-123";
+
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
     @Autowired
@@ -27,6 +29,6 @@ public abstract class ServiceTest {
 
     protected Long newUser() {
         String username = uniqueUsername();
-        return userService.register(username, username + "@example.com").getId();
+        return userService.register(username, username + "@example.com", PASSWORD).getId();
     }
 }

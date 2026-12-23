@@ -24,7 +24,7 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@RequestBody @Valid RegisterUserRequest request) {
-        User user = userService.register(request.username(), request.email());
+        User user = userService.register(request.username(), request.email(), request.password());
         return UserResponse.from(user);
     }
 

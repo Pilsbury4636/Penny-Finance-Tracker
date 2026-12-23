@@ -1,5 +1,6 @@
 package com.penuel.finance.users;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,17 +11,22 @@ import com.penuel.finance.common.NotFoundException;
 public class UserService {
 
     private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository users) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
         this.users = users;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
-    public User register(String username, String email) {
+    public User register(String username, String email, String password) {
         String normalizedUsername = User.normalizeUsername(username);
         String normalizedEmail = User.normalizeEmail(email);
         if (normalizedUsername == null || normalizedUsername.isEmpty()) {
             throw new IllegalArgumentException("Username is required");
+        }
+        if (normalizedUsername.length() < 3) {
+            throw new IllegalArgumentException("Username must be at least 3 characters");
         }
         if (normalizedEmail == null || normalizedEmail.isEmpty()) {
             throw new IllegalArgumentException("Email is required");
@@ -31,7 +37,7 @@ public class UserService {
         if (users.existsByEmail(normalizedEmail)) {
             throw new ConflictException("Email already exists");
         }
-        return users.save(new User(normalizedUsername, normalizedEmail));
+        return users.save(new User(normalizedUsername, normalizedEmail, passwordEncoder.encode(password)));
     }
 
     @Transactional(readOnly = true)

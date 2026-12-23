@@ -48,7 +48,7 @@ class TransactionControllerTest {
     private TransactionService transactionService;
 
     private static Transaction lunch() {
-        User user = new User("penny", "penny@example.com");
+        User user = new User("penny", "penny@example.com", "test-hash");
         Account account = new Account(user, "Checking", AccountType.CHECKING, null);
         Category category = new Category(user, "Food");
         Transaction transaction = new Transaction(account, category, TransactionType.EXPENSE, AMOUNT, DATE, "lunch");
