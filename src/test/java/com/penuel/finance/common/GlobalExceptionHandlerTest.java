@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyPath;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
-@WebMvcTest
+@WebMvcTest(GlobalExceptionHandlerTest.ThrowingController.class)
 @Import(GlobalExceptionHandlerTest.ThrowingController.class)
 class GlobalExceptionHandlerTest {
 
@@ -48,6 +49,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/data-integrity")
         void dataIntegrity() {
             throw new DataIntegrityViolationException("duplicate key value violates unique constraint uk_secret");
+        }
+
+        @GetMapping("/test/bad-sort")
+        void badSort() {
+            PropertyPath.from("banana", NameRequest.class);
         }
 
         @PostMapping("/test/validated")
@@ -90,6 +96,13 @@ class GlobalExceptionHandlerTest {
         mvc.perform(get("/test/data-integrity"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Request conflicts with existing data"));
+    }
+
+    @Test
+    void unknownSortFieldBecomes400() throws Exception {
+        mvc.perform(get("/test/bad-sort"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Unknown sort field: banana"));
     }
 
     @Test

@@ -1,0 +1,17 @@
+package com.penuel.finance.transactions;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+public record UpdateTransactionRequest(
+    Long categoryId,
+    @NotNull TransactionType type,
+    @NotNull LocalDate date,
+    @Size(max = 255) String description,
+    @NotNull @Digits(integer = 15, fraction = 4) @Positive BigDecimal amount) {
+}

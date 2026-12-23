@@ -1,0 +1,178 @@
+package com.penuel.finance.transactions;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+
+import com.penuel.finance.ServiceTest;
+import com.penuel.finance.accounts.AccountService;
+import com.penuel.finance.accounts.AccountType;
+import com.penuel.finance.category.CategoryService;
+import com.penuel.finance.common.NotFoundException;
+
+class TransactionServiceTest extends ServiceTest {
+
+    private static final LocalDate DEC_1 = LocalDate.of(2026, 12, 1);
+    private static final LocalDate DEC_15 = LocalDate.of(2026, 12, 15);
+    private static final LocalDate DEC_31 = LocalDate.of(2026, 12, 31);
+
+    @Autowired
+    private TransactionService transactionService;
+    @Autowired
+    private AccountService accountService;
+    @Autowired
+    private CategoryService categoryService;
+
+    private Long owner;
+    private Long stranger;
+    private Long accountId;
+    private Long categoryId;
+
+    @BeforeEach
+    void createUsersAccountAndCategory() {
+        owner = newUser();
+        stranger = newUser();
+        accountId = accountService.create(owner, "Checking", AccountType.CHECKING, null).getId();
+        categoryId = categoryService.create(owner, "Food").getId();
+    }
+
+    private Transaction expense(LocalDate date) {
+        return transactionService.create(owner, accountId, categoryId, TransactionType.EXPENSE,
+                BigDecimal.TEN, date, "lunch");
+    }
+
+    @Test
+    void createSavesEveryField() {
+        Long id = transactionService.create(owner, accountId, categoryId, TransactionType.EXPENSE,
+                new BigDecimal("50.25"), DEC_1, "  groceries ").getId();
+
+        // Also proves the response can be built after the database session has closed.
+        TransactionResponse saved = TransactionResponse.from(transactionService.get(id, owner));
+
+        assertThat(saved.accountId()).isEqualTo(accountId);
+        assertThat(saved.categoryId()).isEqualTo(categoryId);
+        assertThat(saved.type()).isEqualTo(TransactionType.EXPENSE);
+        assertThat(saved.amount()).isEqualByComparingTo("50.25");
+        assertThat(saved.date()).isEqualTo(DEC_1);
+        assertThat(saved.description()).isEqualTo("groceries");
+    }
+
+    @Test
+    void categoryAndDescriptionAreOptional() {
+        Transaction transaction = transactionService.create(owner, accountId, null, TransactionType.INCOME,
+                BigDecimal.ONE, DEC_1, "  ");
+
+        assertThat(transaction.getCategory()).isNull();
+        assertThat(transaction.getDescription()).isNull();
+    }
+
+    @Test
+    void createRejectsInvalidValues() {
+        assertInvalid(null, BigDecimal.ONE, DEC_1);
+        assertInvalid(TransactionType.INCOME, null, DEC_1);
+        assertInvalid(TransactionType.INCOME, BigDecimal.ZERO, DEC_1);
+        assertInvalid(TransactionType.INCOME, new BigDecimal("-5"), DEC_1);
+        assertInvalid(TransactionType.INCOME, BigDecimal.ONE, null);
+    }
+
+    private void assertInvalid(TransactionType type, BigDecimal amount, LocalDate date) {
+        assertThatThrownBy(() -> transactionService.create(owner, accountId, null, type, amount, date, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void cannotUseAnotherUsersAccountOrCategory() {
+        Long strangersCategory = categoryService.create(stranger, "Food").getId();
+        Long id = expense(DEC_1).getId();
+
+        assertThatThrownBy(() -> transactionService.create(stranger, accountId, null, TransactionType.INCOME,
+                BigDecimal.ONE, DEC_1, null))
+                .isInstanceOf(NotFoundException.class).hasMessage("Account not found");
+        assertThatThrownBy(() -> transactionService.create(owner, accountId, strangersCategory,
+                TransactionType.INCOME, BigDecimal.ONE, DEC_1, null))
+                .isInstanceOf(NotFoundException.class).hasMessage("Category not found");
+        assertThatThrownBy(() -> transactionService.update(id, owner, strangersCategory,
+                TransactionType.INCOME, BigDecimal.ONE, DEC_1, null))
+                .isInstanceOf(NotFoundException.class).hasMessage("Category not found");
+    }
+
+    @Test
+    void strangerCannotReachTransactions() {
+        Long id = expense(DEC_1).getId();
+
+        assertThatThrownBy(() -> transactionService.get(id, stranger)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> transactionService.update(id, stranger, null, TransactionType.INCOME,
+                BigDecimal.ONE, DEC_1, null)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> transactionService.delete(id, stranger)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> transactionService.listForAccount(accountId, stranger, PageRequest.of(0, 20)))
+                .isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> transactionService.listForAccountBetween(accountId, stranger, DEC_1, DEC_31))
+                .isInstanceOf(NotFoundException.class);
+
+        assertThat(transactionService.get(id, owner).getAmount()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void updateReplacesEveryFieldAndCanRemoveCategory() {
+        Long id = expense(DEC_1).getId();
+
+        transactionService.update(id, owner, null, TransactionType.INCOME, new BigDecimal("99.5"), DEC_15, "refund");
+
+        Transaction saved = transactionService.get(id, owner);
+        assertThat(saved.getCategory()).isNull();
+        assertThat(saved.getTransactionType()).isEqualTo(TransactionType.INCOME);
+        assertThat(saved.getAmount()).isEqualByComparingTo("99.5");
+        assertThat(saved.getDate()).isEqualTo(DEC_15);
+        assertThat(saved.getDescription()).isEqualTo("refund");
+    }
+
+    @Test
+    void deleteRemovesTransaction() {
+        Long id = expense(DEC_1).getId();
+
+        transactionService.delete(id, owner);
+
+        assertThatThrownBy(() -> transactionService.get(id, owner)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void listIsPagedNewestFirst() {
+        expense(DEC_15);
+        expense(DEC_1);
+        expense(DEC_31);
+
+        Page<Transaction> first = transactionService.listForAccount(accountId, owner, PageRequest.of(0, 2));
+        Page<Transaction> second = transactionService.listForAccount(accountId, owner, PageRequest.of(1, 2));
+
+        assertThat(first).extracting(Transaction::getDate).containsExactly(DEC_31, DEC_15);
+        assertThat(second).extracting(Transaction::getDate).containsExactly(DEC_1);
+        assertThat(first.getTotalElements()).isEqualTo(3);
+    }
+
+    @Test
+    void dateRangeIncludesBothEnds() {
+        expense(DEC_1.minusDays(1));
+        expense(DEC_1);
+        expense(DEC_15);
+        expense(DEC_31);
+
+        assertThat(transactionService.listForAccountBetween(accountId, owner, DEC_1, DEC_15))
+                .extracting(Transaction::getDate).containsExactly(DEC_15, DEC_1);
+    }
+
+    @Test
+    void dateRangeRejectsMissingOrReversedDates() {
+        assertThatThrownBy(() -> transactionService.listForAccountBetween(accountId, owner, DEC_31, DEC_1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> transactionService.listForAccountBetween(accountId, owner, null, DEC_1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}

@@ -1,0 +1,140 @@
+package com.penuel.finance.accounts;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import com.penuel.finance.ServiceTest;
+import com.penuel.finance.common.ConflictException;
+import com.penuel.finance.common.NotFoundException;
+import com.penuel.finance.transactions.TransactionService;
+import com.penuel.finance.transactions.TransactionType;
+
+class AccountServiceTest extends ServiceTest {
+
+    private static final Long UNKNOWN_ID = -1L;
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
+
+    @Autowired
+    private AccountService accountService;
+    @Autowired
+    private TransactionService transactionService;
+
+    private Long owner;
+    private Long stranger;
+
+    @BeforeEach
+    void createUsers() {
+        owner = newUser();
+        stranger = newUser();
+    }
+
+    private Long newAccount(String name, String openingBalance) {
+        return accountService.create(owner, name, AccountType.CHECKING, new BigDecimal(openingBalance)).getId();
+    }
+
+    private void addTransaction(Long accountId, TransactionType type, String amount) {
+        transactionService.create(owner, accountId, null, type, new BigDecimal(amount), TODAY, null);
+    }
+
+    @Test
+    void createTrimsNameAndDefaultsBalanceToZero() {
+        Account account = accountService.create(owner, "  Wallet ", AccountType.CASH, null);
+
+        assertThat(account.getName()).isEqualTo("Wallet");
+        assertThat(account.getOpeningBalance()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void createRejectsBlankNameAndUnknownUser() {
+        assertThatThrownBy(() -> accountService.create(owner, " ", AccountType.CASH, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> accountService.create(UNKNOWN_ID, "Wallet", AccountType.CASH, null))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void nameMustBeUniquePerUserOnly() {
+        newAccount("Checking", "0");
+
+        assertThatThrownBy(() -> newAccount("Checking", "0")).isInstanceOf(ConflictException.class);
+        assertThat(accountService.create(stranger, "Checking", AccountType.CHECKING, null).getId()).isNotNull();
+    }
+
+    @Test
+    void listReturnsOnlyTheUsersOwnAccounts() {
+        Long mine = newAccount("Mine", "0");
+        accountService.create(stranger, "Theirs", AccountType.CHECKING, null);
+
+        assertThat(accountService.getByUserId(owner)).extracting(Account::getId).containsExactly(mine);
+    }
+
+    @Test
+    void strangerCannotReachAccount() {
+        Long id = newAccount("Checking", "100");
+
+        assertThatThrownBy(() -> accountService.get(id, stranger)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> accountService.currentBalance(id, stranger)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> accountService.rename(id, stranger, "Stolen")).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> accountService.delete(id, stranger)).isInstanceOf(NotFoundException.class);
+
+        assertThat(accountService.get(id, owner).getName()).isEqualTo("Checking");
+    }
+
+    @Test
+    void currentBalanceAddsIncomeAndSubtractsExpenses() {
+        Long id = newAccount("Checking", "1250.00");
+        Long other = newAccount("Savings", "10");
+        assertThat(accountService.currentBalance(id, owner)).isEqualByComparingTo("1250");
+
+        addTransaction(id, TransactionType.INCOME, "500");
+        addTransaction(id, TransactionType.EXPENSE, "75.25");
+        addTransaction(other, TransactionType.INCOME, "9999");
+
+        assertThat(accountService.currentBalance(id, owner)).isEqualByComparingTo("1674.75");
+    }
+
+    @Test
+    void renameSavesTrimmedName() {
+        Long id = newAccount("Checking", "0");
+
+        accountService.rename(id, owner, " Main ");
+
+        assertThat(accountService.get(id, owner).getName()).isEqualTo("Main");
+    }
+
+    @Test
+    void renameRejectsTakenNameButAllowsSameName() {
+        Long id = newAccount("Checking", "0");
+        newAccount("Savings", "0");
+
+        assertThatThrownBy(() -> accountService.rename(id, owner, "Savings")).isInstanceOf(ConflictException.class);
+        accountService.rename(id, owner, "Checking");
+        assertThat(accountService.get(id, owner).getName()).isEqualTo("Checking");
+    }
+
+    @Test
+    void deleteRemovesEmptyAccount() {
+        Long id = newAccount("Checking", "0");
+
+        accountService.delete(id, owner);
+
+        assertThatThrownBy(() -> accountService.get(id, owner)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void deleteRefusesAccountWithTransactions() {
+        Long id = newAccount("Checking", "0");
+        addTransaction(id, TransactionType.INCOME, "1");
+
+        assertThatThrownBy(() -> accountService.delete(id, owner))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Account has transactions");
+    }
+}
