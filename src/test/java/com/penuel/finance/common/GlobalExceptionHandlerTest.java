@@ -51,6 +51,11 @@ class GlobalExceptionHandlerTest {
             throw new DataIntegrityViolationException("duplicate key value violates unique constraint uk_secret");
         }
 
+        @GetMapping("/test/invalid-credentials")
+        void invalidCredentials() {
+            throw new InvalidCredentialsException("Invalid username or password");
+        }
+
         @GetMapping("/test/bad-sort")
         void badSort() {
             PropertyPath.from("banana", NameRequest.class);
@@ -120,5 +125,13 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("Missing X-User-Id header"));
+    }
+
+    @Test
+    void invalidCredentialsBecomes401() throws Exception {
+        mvc.perform(get("/test/invalid-credentials"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Invalid username or password"));
     }
 }

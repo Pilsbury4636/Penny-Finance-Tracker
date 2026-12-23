@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.penuel.finance.common.ConflictException;
+import com.penuel.finance.common.InvalidCredentialsException;
 import com.penuel.finance.common.NotFoundException;
 
 @Service
@@ -44,5 +45,12 @@ public class UserService {
     public User getById(Long id) {
         return users.findById(id)
                 .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public User authenticate(String username, String password) {
+        return users.findByUsername(User.normalizeUsername(username))
+            .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
+            .orElseThrow(() -> new InvalidCredentialsException("Invalid username or password"));
     }
 }

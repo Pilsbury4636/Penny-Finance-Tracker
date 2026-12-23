@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.penuel.finance.ServiceTest;
 import com.penuel.finance.common.ConflictException;
+import com.penuel.finance.common.InvalidCredentialsException;
 import com.penuel.finance.common.NotFoundException;
 
 class UserServiceTest extends ServiceTest {
@@ -79,5 +80,36 @@ class UserServiceTest extends ServiceTest {
 
         assertThat(userService.getById(id).getId()).isEqualTo(id);
         assertThatThrownBy(() -> userService.getById(UNKNOWN_ID)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void authenticateReturnsUserIgnoringUsernameCaseAndSpaces() {
+        String name = uniqueUsername();
+        Long id = userService.register(name, name + "@example.com", PASSWORD).getId();
+
+        assertThat(userService.authenticate(name, PASSWORD).getId()).isEqualTo(id);
+        assertThat(userService.authenticate(" " + name.toUpperCase() + " ", PASSWORD).getId()).isEqualTo(id);
+    }
+
+    @Test
+    void authenticateGivesSameErrorForWrongPasswordAndUnknownUsername() {
+        String name = uniqueUsername();
+        userService.register(name, name + "@example.com", PASSWORD);
+
+        assertThatThrownBy(() -> userService.authenticate(name, "wrong-password-123"))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .hasMessage("Invalid username or password");
+        assertThatThrownBy(() -> userService.authenticate(uniqueUsername(), PASSWORD))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .hasMessage("Invalid username or password");
+    }
+
+    @Test
+    void authenticateTreatsPasswordAsCaseSensitive() {
+        String name = uniqueUsername();
+        userService.register(name, name + "@example.com", PASSWORD);
+
+        assertThatThrownBy(() -> userService.authenticate(name, PASSWORD.toUpperCase()))
+                .isInstanceOf(InvalidCredentialsException.class);
     }
 }
