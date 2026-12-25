@@ -4,6 +4,6 @@ services:
     environment:
       POSTGRES_DB: finance
       POSTGRES_USER: finance
-      POSTGRES_PASSWORD: finance
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-finance}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # only this computer can connect

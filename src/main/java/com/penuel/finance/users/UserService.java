@@ -1,5 +1,8 @@
 package com.penuel.finance.users;
 
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,10 +16,12 @@ public class UserService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final String unknownUserHash;
 
     public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.unknownUserHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @Transactional
@@ -49,8 +54,12 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public User authenticate(String username, String password) {
-        return users.findByUsername(User.normalizeUsername(username))
-            .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
-            .orElseThrow(() -> new InvalidCredentialsException("Invalid username or password"));
+        Optional<User> user = users.findByUsername(User.normalizeUsername(username));
+        // Always check a hash, even for an unknown username. Otherwise the faster answer would reveal
+        // which usernames exist.
+        String hash = user.map(User::getPasswordHash).orElse(unknownUserHash);
+        boolean passwordMatches = passwordEncoder.matches(password, hash);
+        return user.filter(found -> passwordMatches)
+                .orElseThrow(() -> new InvalidCredentialsException("Invalid username or password"));
     }
 }

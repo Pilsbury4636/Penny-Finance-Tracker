@@ -1,5 +1,6 @@
 package com.penuel.finance.common;
 
+import static com.penuel.finance.TestLogin.asUser;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,8 +13,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.penuel.finance.WebTestConfig;
+
 @WebMvcTest(CurrentUserIdResolverTest.ProbeController.class)
-@Import(CurrentUserIdResolverTest.ProbeController.class)
+@Import({CurrentUserIdResolverTest.ProbeController.class, WebTestConfig.class})
 class CurrentUserIdResolverTest {
 
     @RestController
@@ -28,21 +31,17 @@ class CurrentUserIdResolverTest {
     private MockMvc mvc;
 
     @Test
-    void passesHeaderValueToController() throws Exception {
-        mvc.perform(get("/test/whoami").header(CurrentUserIdResolver.HEADER, "7"))
+    void passesTokenUserIdToController() throws Exception {
+        mvc.perform(get("/test/whoami").with(asUser(7L)))
                 .andExpect(status().isOk())
                 .andExpect(content().string("7"));
     }
 
     @Test
-    void missingHeaderIsUnauthorized() throws Exception {
-        mvc.perform(get("/test/whoami"))
+    void ignoresTheOldUserIdHeader() throws Exception {
+        mvc.perform(get("/test/whoami").header("X-User-Id", "8"))
                 .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void nonNumericHeaderIsUnauthorized() throws Exception {
-        mvc.perform(get("/test/whoami").header(CurrentUserIdResolver.HEADER, "abc"))
-                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/test/whoami").with(asUser(7L)).header("X-User-Id", "8"))
+                .andExpect(content().string("7"));
     }
 }

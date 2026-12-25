@@ -13,17 +13,21 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyPath;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.penuel.finance.WebTestConfig;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 @WebMvcTest(GlobalExceptionHandlerTest.ThrowingController.class)
-@Import(GlobalExceptionHandlerTest.ThrowingController.class)
+@Import({GlobalExceptionHandlerTest.ThrowingController.class, WebTestConfig.class})
+@WithMockUser
 class GlobalExceptionHandlerTest {
 
     record NameRequest(@NotBlank String name) {
@@ -111,20 +115,21 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void failedValidationBecomes400() throws Exception {
+    void failedValidationBecomes400NamingTheField() throws Exception {
         mvc.perform(post("/test/validated")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\": \"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.name").value("must not be blank"));
     }
 
     @Test
-    void missingUserHeaderBecomes401ProblemDetail() throws Exception {
+    void missingUserBecomes401ProblemDetail() throws Exception {
         mvc.perform(get("/test/needs-user"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.detail").value("Missing X-User-Id header"));
+                .andExpect(jsonPath("$.detail").value("A valid login token is required"));
     }
 
     @Test

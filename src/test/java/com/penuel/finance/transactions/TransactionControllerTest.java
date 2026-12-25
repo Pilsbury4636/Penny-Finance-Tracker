@@ -1,5 +1,6 @@
 package com.penuel.finance.transactions;
 
+import static com.penuel.finance.TestLogin.asUser;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -21,11 +22,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.penuel.finance.WebTestConfig;
 import com.penuel.finance.accounts.Account;
 import com.penuel.finance.accounts.AccountType;
 import com.penuel.finance.category.Category;
@@ -33,6 +36,7 @@ import com.penuel.finance.users.User;
 
 /** Every id is different on purpose, so swapping any two of them fails a test. */
 @WebMvcTest(TransactionController.class)
+@Import(WebTestConfig.class)
 class TransactionControllerTest {
 
     private static final Long USER_ID = 7L;
@@ -63,7 +67,7 @@ class TransactionControllerTest {
         when(transactionService.create(USER_ID, ACCOUNT_ID, CATEGORY_ID, TransactionType.EXPENSE, AMOUNT, DATE, "lunch"))
                 .thenReturn(lunch());
 
-        mvc.perform(post("/api/transactions").header("X-User-Id", USER_ID).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/transactions").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"accountId": 42, "categoryId": 5, "type": "EXPENSE",
                                  "amount": 50.25, "date": "2026-12-01", "description": "lunch"}"""))
@@ -86,7 +90,7 @@ class TransactionControllerTest {
             "{\"accountId\": 42, \"type\": \"EXPENSE\", \"amount\": 1, \"date\": \"nope\"}"
     })
     void createRejectsInvalidBody(String body) throws Exception {
-        mvc.perform(post("/api/transactions").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/transactions").with(asUser(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(transactionService);
@@ -96,7 +100,7 @@ class TransactionControllerTest {
     void getReturnsTransaction() throws Exception {
         when(transactionService.get(TRANSACTION_ID, USER_ID)).thenReturn(lunch());
 
-        mvc.perform(get("/api/transactions/99").header("X-User-Id", USER_ID))
+        mvc.perform(get("/api/transactions/99").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(99));
     }
@@ -106,7 +110,7 @@ class TransactionControllerTest {
         when(transactionService.update(TRANSACTION_ID, USER_ID, CATEGORY_ID, TransactionType.EXPENSE, AMOUNT, DATE, "lunch"))
                 .thenReturn(lunch());
 
-        mvc.perform(put("/api/transactions/99").header("X-User-Id", USER_ID).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/transactions/99").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"categoryId": 5, "type": "EXPENSE", "amount": 50.25,
                                  "date": "2026-12-01", "description": "lunch"}"""))
@@ -116,7 +120,7 @@ class TransactionControllerTest {
 
     @Test
     void updateRejectsInvalidBody() throws Exception {
-        mvc.perform(put("/api/transactions/99").header("X-User-Id", USER_ID).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/transactions/99").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\": \"EXPENSE\", \"amount\": -5, \"date\": \"2026-12-01\"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(transactionService);
@@ -124,7 +128,7 @@ class TransactionControllerTest {
 
     @Test
     void deleteReturns204() throws Exception {
-        mvc.perform(delete("/api/transactions/99").header("X-User-Id", USER_ID)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/transactions/99").with(asUser(USER_ID))).andExpect(status().isNoContent());
         verify(transactionService).delete(TRANSACTION_ID, USER_ID);
     }
 
@@ -134,7 +138,7 @@ class TransactionControllerTest {
         when(transactionService.listForAccount(ACCOUNT_ID, USER_ID, secondPage))
                 .thenReturn(new PageImpl<>(List.of(lunch()), secondPage, 3));
 
-        mvc.perform(get("/api/transactions?accountId=42&page=1&size=2").header("X-User-Id", USER_ID))
+        mvc.perform(get("/api/transactions?accountId=42&page=1&size=2").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(99))
                 .andExpect(jsonPath("$.page.number").value(1))
@@ -148,7 +152,7 @@ class TransactionControllerTest {
                 .thenReturn(List.of(lunch()));
 
         mvc.perform(get("/api/transactions/range?accountId=42&from=2026-12-01&to=2026-12-31")
-                        .header("X-User-Id", USER_ID))
+                        .with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(99));
     }
@@ -156,7 +160,7 @@ class TransactionControllerTest {
     @Test
     void rangeRejectsBadlyFormedDate() throws Exception {
         mvc.perform(get("/api/transactions/range?accountId=42&from=12/01/2026&to=2026-12-31")
-                        .header("X-User-Id", USER_ID))
+                        .with(asUser(USER_ID)))
                 .andExpect(status().isBadRequest());
     }
 }

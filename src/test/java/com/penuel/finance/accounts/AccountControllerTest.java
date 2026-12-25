@@ -1,5 +1,6 @@
 package com.penuel.finance.accounts;
 
+import static com.penuel.finance.TestLogin.asUser;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -18,15 +19,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.penuel.finance.WebTestConfig;
 import com.penuel.finance.users.User;
 
 /** The user id and account id are different on purpose, so swapping them fails a test. */
 @WebMvcTest(AccountController.class)
+@Import(WebTestConfig.class)
 class AccountControllerTest {
 
     private static final Long USER_ID = 7L;
@@ -49,7 +53,7 @@ class AccountControllerTest {
         when(accountService.create(USER_ID, "Checking", AccountType.CHECKING, new BigDecimal("100")))
                 .thenReturn(checking());
 
-        mvc.perform(post("/api/accounts").header("X-User-Id", USER_ID).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/accounts").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\": \"Checking\", \"type\": \"CHECKING\", \"openingBalance\": 100}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(42))
@@ -65,7 +69,7 @@ class AccountControllerTest {
             "{\"name\": \"Wallet\", \"type\": \"BANANA\"}"
     })
     void createRejectsInvalidBody(String body) throws Exception {
-        mvc.perform(post("/api/accounts").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/accounts").with(asUser(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(accountService);
@@ -75,7 +79,7 @@ class AccountControllerTest {
     void listReturnsAccounts() throws Exception {
         when(accountService.getByUserId(USER_ID)).thenReturn(List.of(checking()));
 
-        mvc.perform(get("/api/accounts").header("X-User-Id", USER_ID))
+        mvc.perform(get("/api/accounts").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(42));
@@ -85,7 +89,7 @@ class AccountControllerTest {
     void getReturnsAccount() throws Exception {
         when(accountService.get(ACCOUNT_ID, USER_ID)).thenReturn(checking());
 
-        mvc.perform(get("/api/accounts/42").header("X-User-Id", USER_ID))
+        mvc.perform(get("/api/accounts/42").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(42));
     }
@@ -95,7 +99,7 @@ class AccountControllerTest {
         when(accountService.get(ACCOUNT_ID, USER_ID)).thenReturn(checking());
         when(accountService.currentBalance(ACCOUNT_ID, USER_ID)).thenReturn(new BigDecimal("250"));
 
-        mvc.perform(get("/api/accounts/42/balance").header("X-User-Id", USER_ID))
+        mvc.perform(get("/api/accounts/42/balance").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accountId").value(42))
                 .andExpect(jsonPath("$.openingBalance").value(100))
@@ -104,7 +108,7 @@ class AccountControllerTest {
 
     @Test
     void renameReturns204() throws Exception {
-        mvc.perform(patch("/api/accounts/42").header("X-User-Id", USER_ID)
+        mvc.perform(patch("/api/accounts/42").with(asUser(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Main\"}"))
                 .andExpect(status().isNoContent());
         verify(accountService).rename(ACCOUNT_ID, USER_ID, "Main");
@@ -112,7 +116,7 @@ class AccountControllerTest {
 
     @Test
     void renameRejectsBlankName() throws Exception {
-        mvc.perform(patch("/api/accounts/42").header("X-User-Id", USER_ID)
+        mvc.perform(patch("/api/accounts/42").with(asUser(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \" \"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(accountService);
@@ -120,7 +124,7 @@ class AccountControllerTest {
 
     @Test
     void deleteReturns204() throws Exception {
-        mvc.perform(delete("/api/accounts/42").header("X-User-Id", USER_ID)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/accounts/42").with(asUser(USER_ID))).andExpect(status().isNoContent());
         verify(accountService).delete(ACCOUNT_ID, USER_ID);
     }
 }

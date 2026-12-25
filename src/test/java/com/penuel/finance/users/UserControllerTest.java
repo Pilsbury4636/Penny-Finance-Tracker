@@ -1,9 +1,13 @@
 package com.penuel.finance.users;
 
+import static com.penuel.finance.TestLogin.asUser;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,13 +16,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.penuel.finance.WebTestConfig;
+
 @WebMvcTest(UserController.class)
+@Import(WebTestConfig.class)
 class UserControllerTest {
 
     private static final Long USER_ID = 7L;
@@ -42,7 +50,7 @@ class UserControllerTest {
     }
 
     @Test
-    void registerNeedsNoHeaderAndNeverReturnsThePassword() throws Exception {
+    void registerNeedsNoTokenAndNeverReturnsThePassword() throws Exception {
         when(userService.register("penny", "penny@example.com", PASSWORD)).thenReturn(penny("penny@example.com"));
 
         register("penny", "penny@example.com", PASSWORD)
@@ -84,16 +92,27 @@ class UserControllerTest {
     }
 
     @Test
-    void meReturnsTheUserInTheHeader() throws Exception {
+    void meReturnsTheLoggedInUser() throws Exception {
         when(userService.getById(USER_ID)).thenReturn(penny("penny@example.com"));
 
-        mvc.perform(get("/api/users/me").header("X-User-Id", USER_ID))
+        mvc.perform(get("/api/users/me").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("penny"));
     }
 
     @Test
-    void meWithoutHeaderIs401() throws Exception {
+    void meWithoutTokenIs401() throws Exception {
         mvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void registerListsEveryInvalidFieldWithoutRepeatingThePassword() throws Exception {
+        register("ab", "not-an-email", "too-short")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(3))
+                .andExpect(jsonPath("$.errors.username").value("must be 3 to 30 characters"))
+                .andExpect(jsonPath("$.errors.email").value("must be a well-formed email address"))
+                .andExpect(jsonPath("$.errors.password").value("must be 12 to 72 characters"))
+                .andExpect(content().string(not(containsString("too-short"))));
     }
 }
