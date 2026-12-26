@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMe, logout, type User } from './api/auth'
 import { ApiError } from './api/client'
+import { AccountsPage } from './pages/AccountsPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -54,10 +55,7 @@ export default function App() {
         <span>{user.username}</span>
         <button type="button" className="link" onClick={handleLogout}>Log out</button>
       </header>
-      <main className="content">
-        <h1>Accounts</h1>
-        <p className="hint">Your accounts will go here.</p>
-      </main>
+      <AccountsPage />
     </>
   )
 }

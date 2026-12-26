@@ -1,0 +1,36 @@
+import { request } from './client'
+
+/** The same names as the AccountType enum in the Java code. */
+export type AccountType = 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'CASH' | 'INVESTMENT'
+
+/** Matches AccountResponse in the Java code. */
+export type Account = {
+  id: number
+  name: string
+  type: AccountType
+  openingBalance: number
+  createdAt: string
+}
+
+/** Matches BalanceResponse in the Java code. */
+export type Balance = {
+  accountId: number
+  openingBalance: number
+  currentBalance: number
+}
+
+/** Returns all of the logged-in users accounts. */
+export function listAccounts() : Promise<Account[]> {
+  return request<Account[]>('GET', '/accounts')
+}
+
+/** Returns the balance of the requested account */
+
+export function getBalance(accountId: number) : Promise<Balance> {
+  return request<Balance>('GET', `/accounts/${accountId}/balance`)
+}
+/** Creates an account */
+export function createAccount(name: string, type: AccountType, openingBalance: string) : Promise<Account>{
+  return request<Account>('POST', '/accounts', { name, type, openingBalance })
+}
+ 
