@@ -4,10 +4,11 @@ import { accountTypeNames, formatMoney } from '../format'
 
 type AccountRowProps = {
   account: Account
+  onOpen: () => void
 }
 
 /** One line in the list. Each row loads its own balance. */
-export function AccountRow({ account }: AccountRowProps) {
+export function AccountRow({ account, onOpen }: AccountRowProps) {
   const [balance, setBalance] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -19,9 +20,9 @@ export function AccountRow({ account }: AccountRowProps) {
   }, [account.id])
 
   return (
-    <li className="account-row">
+    <li className="row">
       <div>
-        <p className="account-name">{account.name}</p>
+        <button type="button" className="link row-title" onClick={onOpen}>{account.name}</button>
         <p className="hint">{accountTypeNames[account.type]}</p>
       </div>
       {failed ? (

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { AccountRow } from '../accounts/AccountRow'
 import { AddAccountForm } from '../accounts/AddAccountForm'
 import { listAccounts, type Account } from '../api/accounts'
+import { TransactionsPage } from './TransactionsPage'
 
 export function AccountsPage() {
   // null means "still loading". An empty list means "loaded, but there are none".
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [opened, setOpened] = useState<Account | null>(null)
 
   useEffect(() => {
     //Load the accounts the set the accounts
@@ -16,6 +18,10 @@ export function AccountsPage() {
   function handleAdded(account: Account) {
     // A new list with everything from the old one, plus the new account at the end.
     setAccounts((current) => [...(current ?? []), account])
+  }
+
+  if (opened) {
+    return <TransactionsPage account={opened} onBack={() => setOpened(null)} />
   }
 
   return (
@@ -30,8 +36,10 @@ export function AccountsPage() {
           ) : accounts.length === 0 ? (
             <p className="hint">No accounts yet. Add your first one with the form.</p>
           ) : (
-            <ul className="account-list">
-              {accounts.map((account) => <AccountRow key={account.id} account={account} />)}
+            <ul className="list">
+              {accounts.map((account) => (
+                <AccountRow key={account.id} account={account} onOpen={() => setOpened(account)} />
+              ))}
             </ul>
           )}
         </section>

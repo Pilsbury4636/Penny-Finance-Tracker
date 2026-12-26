@@ -15,3 +15,15 @@ export const accountTypeNames: Record<AccountType, string> = {
   CASH: 'Cash',
   INVESTMENT: 'Investment',
 }
+
+const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+
+/** "2026-12-26" becomes "Dec 26, 2026". UTC on both sides, so the day never shifts. */
+export function formatDate(date: string): string {
+  return day.format(new Date(date))
+}
+
+/** Today on the user's own calendar, as "2026-12-26". Sweden writes dates that way. */
+export function today(): string {
+  return new Date().toLocaleDateString('sv-SE')
+}

@@ -80,8 +80,8 @@ button.link { color: var(--accent); background: none; padding: 0; text-decoratio
 @media (min-width: 48rem) {
   .columns { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
-.account-list { list-style: none; margin: 0; padding: 0; }
-.account-row {
+.list { list-style: none; margin: 0; padding: 0; }
+.row {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -89,9 +89,15 @@ button.link { color: var(--accent); background: none; padding: 0; text-decoratio
   padding: 0.875rem 0;
   border-bottom: 1px solid var(--line);
 }
-.account-row:first-child { padding-top: 0; }
-.account-row:last-child { padding-bottom: 0; border-bottom: 0; }
-.account-row > div { min-width: 0; }
-.account-row .hint { font-size: 0.875rem; }
-.account-name { font-weight: 600; overflow-wrap: anywhere; }
+.row:first-child { padding-top: 0; }
+.row:last-child { padding-bottom: 0; border-bottom: 0; }
+.row > div { min-width: 0; }
+.row .hint { font-size: 0.875rem; }
+.row-title { font-weight: 600; overflow-wrap: anywhere; }
 .amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount.income { color: var(--accent); }
+.list-note { margin-top: 1rem; font-size: 0.875rem; }
+button.row-title { text-align: left; }
+.page-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0.75rem 0 1.25rem; }
+.page-title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.page-title .amount { font-size: 1.5rem; }

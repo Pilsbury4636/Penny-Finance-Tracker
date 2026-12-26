@@ -5,12 +5,13 @@ type FieldProps = {
   autoComplete?: string
   value: string
   onChange: (value: string) => void
+  required?: boolean
   hint?: string
   error?: string
 }
 
 /** A labelled text box that can show an error message underneath. */
-export function Field({ label, type = 'text', step, autoComplete, value, onChange, hint, error }: FieldProps) {
+export function Field({ label, type = 'text', step, autoComplete, value, onChange, required = true, hint, error }: FieldProps) {
   const message = error ?? hint
   return (
     <label className="field">
@@ -22,7 +23,7 @@ export function Field({ label, type = 'text', step, autoComplete, value, onChang
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error !== undefined}
-        required
+        required={required}
       />
       {message && <small className={error ? 'error' : 'hint'}>{message}</small>}
     </label>
