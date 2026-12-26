@@ -1,5 +1,7 @@
 package com.penuel.finance.auth;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -10,6 +12,8 @@ import static org.mockito.Mockito.when;
 import static com.penuel.finance.TestLogin.asUser;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -139,5 +143,32 @@ class AuthControllerTest {
         mvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/logout-all")).andExpect(status().isUnauthorized());
         verifyNoInteractions(tokenService);
+    }
+
+    @Test
+    void webLoginPutsTheTokenOnlyInAProtectedCookie() throws Exception {
+        User user = new User("penny", "penny@example.com", "test-hash");
+        ReflectionTestUtils.setField(user, "id", USER_ID);
+        when(userService.authenticate("penny", PASSWORD)).thenReturn(user);
+        when(tokenService.createToken(USER_ID))
+                .thenReturn(new LoginResponse("signed-token", Instant.now().plusSeconds(3600)));
+
+        mvc.perform(post("/api/auth/web-login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"penny\", \"password\": \"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("penny"))
+                .andExpect(content().string(not(containsString("signed-token"))))
+                .andExpect(cookie().value("finance_login", "signed-token"))
+                .andExpect(cookie().httpOnly("finance_login", true))
+                .andExpect(cookie().secure("finance_login", true))
+                .andExpect(cookie().attribute("finance_login", "SameSite", "Strict"));
+        verify(loginAttempts).succeeded(any(), any());
+    }
+
+    @Test
+    void logoutDeletesTheCookie() throws Exception {
+        mvc.perform(post("/api/auth/logout")
+                        .with(jwt().jwt(token -> token.subject("7").jti(UUID.randomUUID().toString()))))
+                .andExpect(cookie().maxAge("finance_login", 0));
     }
 }

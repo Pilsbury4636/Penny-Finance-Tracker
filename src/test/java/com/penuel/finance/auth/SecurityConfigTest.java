@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -36,6 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.penuel.finance.WebTestConfig;
 import com.penuel.finance.common.CurrentUserId;
 
+import jakarta.servlet.http.Cookie;
+
 /** Uses real signed tokens, so the signature and expiry checks really run. */
 @WebMvcTest(SecurityConfigTest.ProbeController.class)
 @Import({SecurityConfigTest.ProbeController.class, WebTestConfig.class, TokenService.class})
@@ -50,7 +53,7 @@ class SecurityConfigTest {
             return userId;
         }
 
-        @PostMapping({"/api/users", "/api/auth/login", "/test/private"})
+        @PostMapping({"/api/users", "/api/auth/login", "/api/auth/web-login", "/test/private"})
         String post() {
             return "ok";
         }
@@ -162,5 +165,35 @@ class SecurityConfigTest {
         when(sessions.existsById(any())).thenReturn(false);
 
         whoAmI(token).andExpect(status().isUnauthorized());
+    }
+
+    private Cookie loginCookie() {
+        return new Cookie(WebLoginCookie.NAME, tokens.createToken(USER_ID).token());
+    }
+
+    @Test
+    void cookieLogsTheUserInOnlyWithTheCustomHeader() throws Exception {
+        mvc.perform(get("/test/whoami").cookie(loginCookie()).header("X-Requested-With", "finance-web"))
+                .andExpect(status().isOk()).andExpect(content().string("7"));
+        mvc.perform(get("/test/whoami").cookie(loginCookie())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/test/private").cookie(loginCookie())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anOldCookieDoesNotBlockLoginOrRegister() throws Exception {
+        when(sessions.existsById(any())).thenReturn(false);
+
+        for (String path : new String[] {"/api/users", "/api/auth/login", "/api/auth/web-login"}) {
+            mvc.perform(post(path).cookie(loginCookie()).header("X-Requested-With", "finance-web"))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void otherWebsitesGetNoPermissionToSendTheHeader() throws Exception {
+        mvc.perform(options("/test/private").header("Origin", "https://evil.example")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "x-requested-with"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 }
