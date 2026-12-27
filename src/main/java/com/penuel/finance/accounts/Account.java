@@ -70,10 +70,6 @@ public class Account {
         return id;
     }
 
-    public User getUser() {
-        return user;
-    }
-
     public String getName() {
         return name;
     }
@@ -86,16 +82,8 @@ public class Account {
         return type;
     }
 
-    public void setType(AccountType type) {
-        this.type = type;
-    }
-
     public BigDecimal getOpeningBalance() {
         return openingBalance;
-    }
-
-    public void setOpeningBalance(BigDecimal openingBalance) {
-        this.openingBalance = openingBalance;
     }
 
     public Instant getCreatedAt() {

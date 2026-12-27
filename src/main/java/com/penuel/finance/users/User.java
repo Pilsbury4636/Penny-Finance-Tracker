@@ -68,10 +68,6 @@ public class User {
         return username;
     }
 
-    public void setUsername(String username) {
-        this.username = normalizeUsername(username);
-    }
-
     public String getEmail() {
         return email;
     }

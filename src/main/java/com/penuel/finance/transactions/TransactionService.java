@@ -19,6 +19,9 @@ import com.penuel.finance.common.NotFoundException;
 @Service
 public class TransactionService {
 
+    private static final LocalDate EARLIEST_DATE = LocalDate.of(1900, 1, 1);
+    private static final int MAX_YEARS_AHEAD = 10;
+
     private final AccountService accountService;
     private final TransactionRepository transactions;
     private final CategoryRepository categories;
@@ -55,7 +58,10 @@ public class TransactionService {
         if (date == null) {
             throw new IllegalArgumentException("Date is required");
         }
-
+        if (date.isBefore(EARLIEST_DATE) || date.isAfter(LocalDate.now().plusYears(MAX_YEARS_AHEAD))) {
+            throw new IllegalArgumentException(
+                    "Date must be after 1899 and at most " + MAX_YEARS_AHEAD + " years from now");
+        }
     }
 
     private String cleanDescription(String description) {

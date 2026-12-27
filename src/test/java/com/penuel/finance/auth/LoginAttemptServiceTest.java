@@ -93,6 +93,18 @@ class LoginAttemptServiceTest {
     }
 
     @Test
+    void blocksTheEleventhSignUpFromOneAddressOnly() {
+        for (int i = 0; i < 10; i++) {
+            service.startSignUp("1.1.1.1");
+        }
+
+        assertThatThrownBy(() -> service.startSignUp("1.1.1.1"))
+                .isInstanceOf(TooManyAttemptsException.class).hasMessageContaining("sign-up");
+        assertThatCode(() -> service.startSignUp("2.2.2.2")).doesNotThrowAnyException();
+        assertThatCode(() -> service.start("penny", "1.1.1.1")).doesNotThrowAnyException();
+    }
+
+    @Test
     void attemptsSentAtTheSameMomentAreAllCounted() {
         AtomicInteger allowed = new AtomicInteger();
         IntStream.range(0, 25).parallel().forEach(i -> {

@@ -83,6 +83,20 @@ class TransactionServiceTest extends ServiceTest {
         assertInvalid(TransactionType.INCOME, BigDecimal.ONE, null);
     }
 
+    @Test
+    void createAndUpdateRejectImpossibleDates() {
+        LocalDate lastAllowed = LocalDate.now().plusYears(10);
+        assertInvalid(TransactionType.INCOME, BigDecimal.ONE, LocalDate.of(26, 12, 26));
+        assertInvalid(TransactionType.INCOME, BigDecimal.ONE, LocalDate.of(1899, 12, 31));
+        // Two days, so the test still holds if midnight passes while it runs.
+        assertInvalid(TransactionType.INCOME, BigDecimal.ONE, lastAllowed.plusDays(2));
+
+        Long id = expense(LocalDate.of(1900, 1, 1)).getId();
+        assertThat(expense(lastAllowed).getId()).isNotNull();
+        assertThatThrownBy(() -> transactionService.update(id, owner, null, TransactionType.INCOME,
+                BigDecimal.ONE, LocalDate.of(20266, 12, 26), null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private void assertInvalid(TransactionType type, BigDecimal amount, LocalDate date) {
         assertThatThrownBy(() -> transactionService.create(owner, accountId, null, type, amount, date, null))
                 .isInstanceOf(IllegalArgumentException.class);

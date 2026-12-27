@@ -33,6 +33,11 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.")
   }
 
+  // The login has ended: reloading makes App show the login page. These two paths handle a 401 themselves.
+  if (response.status === 401 && path !== '/users/me' && path !== '/auth/web-login') {
+    window.location.reload()
+  }
+
   if (!response.ok) {
     // An error from something other than our API, such as a stopped server, may not be JSON.
     const problem = await response.json().catch(() => null)

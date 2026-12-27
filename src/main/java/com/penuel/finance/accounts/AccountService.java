@@ -34,7 +34,7 @@ public class AccountService {
         if (trimmedName == null || trimmedName.isEmpty()) {
             throw new IllegalArgumentException("Account name is required");
         }
-        if (accounts.existsByUserIdAndName(userId, trimmedName)) {
+        if (accounts.existsByUserIdAndNameIgnoreCase(userId, trimmedName)) {
             throw new ConflictException("Account name already exists for this user");
         }
         return accounts.save(new Account(user, trimmedName, type, openingBalance));
@@ -45,7 +45,7 @@ public class AccountService {
         if (!users.existsById(userId)) {
             throw new NotFoundException("User not found");
         }
-        return accounts.findByUserId(userId);
+        return accounts.findByUserIdOrderByNameAsc(userId);
     }
 
     @Transactional(readOnly = true)
@@ -67,8 +67,7 @@ public class AccountService {
         if (trimmedName == null || trimmedName.isEmpty()) {
             throw new IllegalArgumentException("Account name is required");
         }
-        if (!account.getName().equals(trimmedName)
-                && accounts.existsByUserIdAndName(userId, trimmedName)) {
+        if (accounts.existsByUserIdAndNameIgnoreCaseAndIdNot(userId, trimmedName, accountId)) {
             throw new ConflictException("Account name already exists for this user");
         }
         account.setName(trimmedName);

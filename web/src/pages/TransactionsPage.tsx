@@ -28,6 +28,11 @@ export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
 
   }, [account.id, reloads])
 
+  function handleAdded() {
+    setError(null)
+    setReloads((count) => count + 1)
+  }
+
   return (
     <main className="content">
       <button type="button" className="link" onClick={onBack}>Back to accounts</button>
@@ -68,7 +73,7 @@ export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
             </>
           )}
         </section>
-        <AddTransactionForm accountId={account.id} onAdded={() => setReloads((count) => count + 1)} />
+        <AddTransactionForm accountId={account.id} onAdded={handleAdded} />
       </div>
     </main>
   )

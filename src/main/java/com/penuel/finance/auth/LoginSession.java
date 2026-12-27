@@ -34,12 +34,4 @@ public class LoginSession {
     public UUID getId() {
         return id;
     }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public Instant getExpiresAt() {
-        return expiresAt;
-    }
 }

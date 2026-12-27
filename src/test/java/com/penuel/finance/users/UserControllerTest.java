@@ -3,6 +3,8 @@ package com.penuel.finance.users;
 import static com.penuel.finance.TestLogin.asUser;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.penuel.finance.WebTestConfig;
+import com.penuel.finance.auth.LoginAttemptService;
+import com.penuel.finance.common.TooManyAttemptsException;
 
 @WebMvcTest(UserController.class)
 @Import(WebTestConfig.class)
@@ -36,6 +42,8 @@ class UserControllerTest {
     private MockMvc mvc;
     @MockitoBean
     private UserService userService;
+    @MockitoBean
+    private LoginAttemptService attempts;
 
     private static User penny(String email) {
         User user = new User("penny", email, "test-hash");
@@ -47,6 +55,15 @@ class UserControllerTest {
         String body = "{\"username\": \"%s\", \"email\": \"%s\", \"password\": \"%s\"}"
                 .formatted(username, email, password);
         return mvc.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void tooManySignUpsIs429AndCreatesNoUser() throws Exception {
+        doThrow(new TooManyAttemptsException("Too many sign-up attempts. Try again later.", Duration.ofSeconds(60)))
+                .when(attempts).startSignUp(any());
+
+        register("penny", "penny@example.com", PASSWORD).andExpect(status().isTooManyRequests());
+        verifyNoInteractions(userService);
     }
 
     @Test

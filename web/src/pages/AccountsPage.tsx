@@ -16,8 +16,8 @@ export function AccountsPage() {
   }, [])
 
   function handleAdded(account: Account) {
-    // A new list with everything from the old one, plus the new account at the end.
-    setAccounts((current) => [...(current ?? []), account])
+    // A new list with everything from the old one, plus the new account, sorted by name like the API does.
+    setAccounts((current) => [...(current ?? []), account].sort((a, b) => a.name.localeCompare(b.name)))
   }
 
   if (opened) {

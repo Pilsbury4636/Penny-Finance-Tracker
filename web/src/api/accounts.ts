@@ -1,4 +1,4 @@
-import { request } from './client'
+import { request } from './client.ts'
 
 /** The same names as the AccountType enum in the Java code. */
 export type AccountType = 'CHECKING' | 'SAVINGS' | 'CREDIT_CARD' | 'CASH' | 'INVESTMENT'

@@ -1,4 +1,4 @@
-import { request } from './client'
+import { request } from './client.ts'
 
 /** The same names as the TransactionType enum in the Java code. */
 export type TransactionType = 'INCOME' | 'EXPENSE'

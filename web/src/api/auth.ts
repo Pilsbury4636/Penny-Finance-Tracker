@@ -1,4 +1,4 @@
-import { request } from './client'
+import { request } from './client.ts'
 
 /** Matches UserResponse in the Java code. */
 export type User = {

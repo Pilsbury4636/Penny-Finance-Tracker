@@ -60,19 +60,20 @@ class AccountServiceTest extends ServiceTest {
     }
 
     @Test
-    void nameMustBeUniquePerUserOnly() {
+    void nameMustBeUniquePerUserIgnoringCase() {
         newAccount("Checking", "0");
 
-        assertThatThrownBy(() -> newAccount("Checking", "0")).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> newAccount("CHECKING", "0")).isInstanceOf(ConflictException.class);
         assertThat(accountService.create(stranger, "Checking", AccountType.CHECKING, null).getId()).isNotNull();
     }
 
     @Test
-    void listReturnsOnlyTheUsersOwnAccounts() {
-        Long mine = newAccount("Mine", "0");
+    void listIsAlphabeticalAndOnlyTheUsersOwn() {
+        Long savings = newAccount("Savings", "0");
+        Long cash = newAccount("Cash", "0");
         accountService.create(stranger, "Theirs", AccountType.CHECKING, null);
 
-        assertThat(accountService.getByUserId(owner)).extracting(Account::getId).containsExactly(mine);
+        assertThat(accountService.getByUserId(owner)).extracting(Account::getId).containsExactly(cash, savings);
     }
 
     @Test
@@ -110,13 +111,13 @@ class AccountServiceTest extends ServiceTest {
     }
 
     @Test
-    void renameRejectsTakenNameButAllowsSameName() {
+    void renameRejectsTakenNameButCanChangeOnlyTheCapitals() {
         Long id = newAccount("Checking", "0");
         newAccount("Savings", "0");
 
-        assertThatThrownBy(() -> accountService.rename(id, owner, "Savings")).isInstanceOf(ConflictException.class);
-        accountService.rename(id, owner, "Checking");
-        assertThat(accountService.get(id, owner).getName()).isEqualTo("Checking");
+        assertThatThrownBy(() -> accountService.rename(id, owner, "savings")).isInstanceOf(ConflictException.class);
+        accountService.rename(id, owner, "CHECKING");
+        assertThat(accountService.get(id, owner).getName()).isEqualTo("CHECKING");
     }
 
     @Test

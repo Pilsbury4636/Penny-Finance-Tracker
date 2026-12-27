@@ -8,22 +8,27 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.penuel.finance.auth.LoginAttemptService;
 import com.penuel.finance.common.CurrentUserId;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
     private final UserService userService;
-    
-    public UserController(UserService userService) {
+    private final LoginAttemptService attempts;
+
+    public UserController(UserService userService, LoginAttemptService attempts) {
         this.userService = userService;
+        this.attempts = attempts;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse register(@RequestBody @Valid RegisterUserRequest request) {
+    public UserResponse register(@RequestBody @Valid RegisterUserRequest request, HttpServletRequest httpRequest) {
+        attempts.startSignUp(httpRequest.getRemoteAddr());
         User user = userService.register(request.username(), request.email(), request.password());
         return UserResponse.from(user);
     }
