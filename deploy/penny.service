@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 User=penny
-Environment=AWS_REGION=us-east-1
+Environment=AWS_REGION=us-east-2
 # Only Caddy, on this same server, can reach the API.
 Environment=SERVER_ADDRESS=127.0.0.1
 Environment=SPRING_JPA_SHOW_SQL=false

@@ -24,7 +24,7 @@ rm -rf /opt/penny/web
 cp -r web /opt/penny/web
 chmod -R a+rX /opt/penny
 install -m 644 deploy/penny.service /etc/systemd/system/penny.service
-sed "s/^DOMAIN/$domain/" deploy/Caddyfile > /etc/caddy/Caddyfile
+sed "s/DOMAIN/$domain/g" deploy/Caddyfile > /etc/caddy/Caddyfile
 
 systemctl daemon-reload
 systemctl enable -q penny
