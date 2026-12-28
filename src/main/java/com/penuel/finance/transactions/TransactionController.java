@@ -1,6 +1,7 @@
 package com.penuel.finance.transactions;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -71,6 +72,11 @@ public class TransactionController {
             );
         }
     
+    @GetMapping("/spending")
+    public List<CategorySpending> spending(@CurrentUserId Long userId, @RequestParam YearMonth month) {
+        return transactionService.spendingByCategory(userId, month);
+    }
+
     @GetMapping("/range")
     public List<TransactionResponse> listBetween(@CurrentUserId Long userId, 
         @RequestParam Long accountId,

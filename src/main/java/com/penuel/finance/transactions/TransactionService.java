@@ -2,6 +2,7 @@ package com.penuel.finance.transactions;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -105,6 +106,12 @@ public class TransactionService {
         transaction.setDate(date);
         transaction.setDescription(cleanDescription(description));
         return transaction;
+    }
+
+    /** What the user spent in one month, per category. */
+    @Transactional(readOnly = true)
+    public List<CategorySpending> spendingByCategory(Long userId, YearMonth month) {
+        return transactions.sumExpensesByCategory(userId, month.atDay(1), month.atEndOfMonth());
     }
 
     @Transactional

@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,6 +74,36 @@ class TransactionServiceTest extends ServiceTest {
 
         assertThat(transaction.getCategory()).isNull();
         assertThat(transaction.getDescription()).isNull();
+    }
+
+    @Test
+    void spendingAddsUpOneMonthPerCategory() {
+        Long secondAccount = accountService.create(owner, "Cash", AccountType.CASH, null).getId();
+        Long rent = categoryService.create(owner, "Rent").getId();
+        expense(DEC_1);
+        expense(DEC_31);
+        spend(secondAccount, rent, "50.25", DEC_15);
+        spend(secondAccount, categoryId, "5.50", DEC_15);
+        spend(accountId, null, "3", DEC_15);
+
+        // None of these count: the months around it, income, and another user.
+        expense(DEC_1.minusDays(1));
+        expense(DEC_31.plusDays(1));
+        transactionService.create(owner, accountId, categoryId, TransactionType.INCOME, BigDecimal.TEN, DEC_15, null);
+        Long strangersAccount = accountService.create(stranger, "Checking", AccountType.CHECKING, null).getId();
+        transactionService.create(stranger, strangersAccount, null, TransactionType.EXPENSE, BigDecimal.TEN, DEC_15, null);
+
+        assertThat(transactionService.spendingByCategory(owner, YearMonth.of(2026, 12)))
+                .usingRecursiveComparison().withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                .isEqualTo(List.of(
+                        new CategorySpending(rent, "Rent", new BigDecimal("50.25")),
+                        new CategorySpending(categoryId, "Food", new BigDecimal("25.50")),
+                        new CategorySpending(null, null, new BigDecimal("3"))));
+        assertThat(transactionService.spendingByCategory(owner, YearMonth.of(2020, 1))).isEmpty();
+    }
+
+    private void spend(Long account, Long category, String amount, LocalDate date) {
+        transactionService.create(owner, account, category, TransactionType.EXPENSE, new BigDecimal(amount), date, null);
     }
 
     @Test

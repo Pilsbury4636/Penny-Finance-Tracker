@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -85,13 +86,33 @@ class TransactionControllerTest {
     @ValueSource(strings = {
             "{\"type\": \"EXPENSE\", \"amount\": 1, \"date\": \"2026-12-01\"}",
             "{\"accountId\": 42, \"type\": \"EXPENSE\", \"amount\": 0, \"date\": \"2026-12-01\"}",
-            "{\"accountId\": 42, \"type\": \"EXPENSE\", \"amount\": 1.23456, \"date\": \"2026-12-01\"}",
+            "{\"accountId\": 42, \"type\": \"EXPENSE\", \"amount\": 1.234, \"date\": \"2026-12-01\"}",
             "{\"accountId\": 42, \"type\": \"EXPENSE\", \"amount\": 1}",
             "{\"accountId\": 42, \"type\": \"EXPENSE\", \"amount\": 1, \"date\": \"nope\"}"
     })
     void createRejectsInvalidBody(String body) throws Exception {
         mvc.perform(post("/api/transactions").with(asUser(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void spendingPassesTheMonthAndReturnsTotals() throws Exception {
+        when(transactionService.spendingByCategory(USER_ID, YearMonth.of(2026, 12)))
+                .thenReturn(List.of(new CategorySpending(CATEGORY_ID, "Food", AMOUNT)));
+
+        mvc.perform(get("/api/transactions/spending?month=2026-12").with(asUser(USER_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].categoryId").value(5))
+                .andExpect(jsonPath("$[0].categoryName").value("Food"))
+                .andExpect(jsonPath("$[0].total").value(50.25));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "?month=2026-13", "?month=december"})
+    void spendingRejectsAMissingOrInvalidMonth(String query) throws Exception {
+        mvc.perform(get("/api/transactions/spending" + query).with(asUser(USER_ID)))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(transactionService);
     }

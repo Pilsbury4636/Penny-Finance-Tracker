@@ -13,5 +13,5 @@ public record UpdateTransactionRequest(
     @NotNull TransactionType type,
     @NotNull LocalDate date,
     @Size(max = 255) String description,
-    @NotNull @Digits(integer = 15, fraction = 4) @Positive BigDecimal amount) {
+    @NotNull @Digits(integer = 15, fraction = 2, message = "must have at most 2 decimals and 15 digits before them") @Positive BigDecimal amount) {
 }

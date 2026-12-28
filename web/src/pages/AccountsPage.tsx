@@ -8,16 +8,18 @@ export function AccountsPage() {
   // null means "still loading". An empty list means "loaded, but there are none".
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Adding 1 makes the effect below run again, which reloads the list.
+  const [reloads, setReloads] = useState(0)
   const [opened, setOpened] = useState<Account | null>(null)
 
   useEffect(() => {
     //Load the accounts the set the accounts
     listAccounts().then(setAccounts).catch((problem) => setError(problem.message))
-  }, [])
+  }, [reloads])
 
-  function handleAdded(account: Account) {
-    // A new list with everything from the old one, plus the new account, sorted by name like the API does.
-    setAccounts((current) => [...(current ?? []), account].sort((a, b) => a.name.localeCompare(b.name)))
+  function handleChanged() {
+    setError(null)
+    setReloads((count) => count + 1)
   }
 
   if (opened) {
@@ -38,12 +40,17 @@ export function AccountsPage() {
           ) : (
             <ul className="list">
               {accounts.map((account) => (
-                <AccountRow key={account.id} account={account} onOpen={() => setOpened(account)} />
+                <AccountRow
+                  key={account.id}
+                  account={account}
+                  onOpen={() => setOpened(account)}
+                  onChanged={handleChanged}
+                />
               ))}
             </ul>
           )}
         </section>
-        <AddAccountForm onAdded={handleAdded} />
+        <AddAccountForm onAdded={handleChanged} />
       </div>
     </main>
   )

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { createAccount, getBalance } from '../src/api/accounts.ts'
+import { createAccount, deleteAccount, getBalance, renameAccount } from '../src/api/accounts.ts'
+import { createCategory, deleteCategory, listCategories, renameCategory } from '../src/api/categories.ts'
 import { getMe, login, logout, register } from '../src/api/auth.ts'
 import { ApiError } from '../src/api/client.ts'
-import { createTransaction, listTransactions } from '../src/api/transactions.ts'
+import { createTransaction, deleteTransaction, getSpending, listTransactions, updateTransaction } from '../src/api/transactions.ts'
 
 type Sent = { url: string; method: string; headers: Record<string, string>; body: unknown }
 
@@ -39,7 +40,7 @@ test('sends the header the login cookie needs, and returns the reply', async () 
 
 test('sends each form as the API expects it', async () => {
   replyWith(201, {})
-  const transaction = { accountId: 4, type: 'EXPENSE', amount: '42.50', date: '2026-12-26', description: '' } as const
+  const transaction = { accountId: 4, categoryId: null, type: 'EXPENSE', amount: '42.50', date: '2026-12-26', description: '' } as const
 
   await register('penny', 'penny@example.com', 'test-password-123')
   await createAccount('Cash', 'CASH', '10.5')
@@ -56,14 +57,57 @@ test('sends each form as the API expects it', async () => {
   ])
 })
 
-test('puts the account id in the address', async () => {
+test('puts the account id and the month in the address', async () => {
   replyWith(200, {})
 
   await getBalance(4)
   await listTransactions(4)
+  await getSpending('2026-12')
 
   assert.equal(sent[0].url, '/api/accounts/4/balance')
   assert.match(sent[1].url, /^\/api\/transactions\?accountId=4&/)
+  assert.equal(sent[2].url, '/api/transactions/spending?month=2026-12')
+})
+
+test('edits and deletes the right transaction', async () => {
+  const changes = { categoryId: 5, type: 'INCOME', amount: '9.99', date: '2026-12-26', description: 'refund' } as const
+
+  replyWith(200, {})
+  await updateTransaction(7, changes)
+  replyWith(204)
+  await deleteTransaction(7)
+
+  assert.deepEqual(sent.map(({ method, url, body }) => ({ method, url, body })), [
+    { method: 'PUT', url: '/api/transactions/7', body: changes },
+    { method: 'DELETE', url: '/api/transactions/7', body: undefined },
+  ])
+})
+
+test('renames and deletes the right account', async () => {
+  replyWith(204)
+  await renameAccount(4, 'Everyday')
+  await deleteAccount(4)
+
+  assert.deepEqual(sent.map(({ method, url, body }) => ({ method, url, body })), [
+    { method: 'PATCH', url: '/api/accounts/4', body: { name: 'Everyday' } },
+    { method: 'DELETE', url: '/api/accounts/4', body: undefined },
+  ])
+})
+
+test('lists, adds, renames and deletes categories', async () => {
+  replyWith(200, [])
+  await listCategories()
+  await createCategory('Food')
+  replyWith(204)
+  await renameCategory(3, 'Groceries')
+  await deleteCategory(3)
+
+  assert.deepEqual(sent.map(({ method, url, body }) => ({ method, url, body })), [
+    { method: 'GET', url: '/api/categories', body: undefined },
+    { method: 'POST', url: '/api/categories', body: { name: 'Food' } },
+    { method: 'PATCH', url: '/api/categories/3', body: { name: 'Groceries' } },
+    { method: 'DELETE', url: '/api/categories/3', body: undefined },
+  ])
 })
 
 test('accepts a reply without a body', async () => {

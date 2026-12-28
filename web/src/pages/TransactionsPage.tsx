@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getBalance, type Account } from '../api/accounts'
+import { listCategories, type Category } from '../api/categories'
 import { listTransactions, type TransactionPage } from '../api/transactions'
-import { formatDate, formatMoney } from '../format'
-import { AddTransactionForm } from '../transactions/AddTransactionForm'
+import { formatMoney } from '../format'
+import { TransactionForm } from '../transactions/TransactionForm'
+import { TransactionRow } from '../transactions/TransactionRow'
 
 type TransactionsPageProps = {
   account: Account
@@ -12,23 +14,21 @@ type TransactionsPageProps = {
 export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
   const [result, setResult] = useState<TransactionPage | null>(null)
   const [balance, setBalance] = useState<number | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
-  // Adding 1 makes the effect below run again, which reloads the list and the balance.
+  // Adding 1 makes the effect below run again, which reloads everything on the page.
   const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
-    // TODO 3: two separate requests, each with its own .then and .catch:
-    // listTransactions for this account, into setResult
-    // getBalance for this account, into setBalance (the same as in AccountRow)
-    // If either fails, setError(...) with the message.
     listTransactions(account.id).then(setResult).catch((problem) => setError(problem.message))
     
     getBalance(account.id).then((result) => setBalance(result.currentBalance))
     .catch((problem) => setError(problem.message))
 
+    listCategories().then(setCategories).catch((problem) => setError(problem.message))
   }, [account.id, reloads])
 
-  function handleAdded() {
+  function handleChanged() {
     setError(null)
     setReloads((count) => count + 1)
   }
@@ -52,17 +52,12 @@ export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
             <>
               <ul className="list">
                 {result.content.map((transaction) => (
-                  <li key={transaction.id} className="row">
-                    <div>
-                      <p className="row-title">
-                        {transaction.description ?? (transaction.type === 'INCOME' ? 'Income' : 'Expense')}
-                      </p>
-                      <p className="hint">{formatDate(transaction.date)}</p>
-                    </div>
-                    <p className={transaction.type === 'INCOME' ? 'amount income' : 'amount'}>
-                      {formatMoney(transaction.type === 'INCOME' ? transaction.amount : -transaction.amount)}
-                    </p>
-                  </li>
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    categories={categories}
+                    onChanged={handleChanged}
+                  />
                 ))}
               </ul>
               {result.page.totalElements > result.content.length && (
@@ -73,7 +68,10 @@ export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
             </>
           )}
         </section>
-        <AddTransactionForm accountId={account.id} onAdded={handleAdded} />
+        <section className="card">
+          <h2>Add a transaction</h2>
+          <TransactionForm accountId={account.id} categories={categories} onSaved={handleChanged} />
+        </section>
       </div>
     </main>
   )

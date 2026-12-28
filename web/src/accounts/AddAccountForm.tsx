@@ -1,11 +1,11 @@
 import { type SubmitEvent, useState } from 'react'
-import { createAccount, type Account, type AccountType } from '../api/accounts'
+import { createAccount, type AccountType } from '../api/accounts'
 import { ApiError } from '../api/client'
 import { Field } from '../Field'
 import { accountTypeNames } from '../format'
 
 type AddAccountFormProps = {
-  onAdded: (account: Account) => void
+  onAdded: () => void
 }
 
 export function AddAccountForm({ onAdded }: AddAccountFormProps) {
@@ -23,7 +23,8 @@ export function AddAccountForm({ onAdded }: AddAccountFormProps) {
     setSending(true)
 
     try {
-      onAdded(await createAccount(name, type, openingBalance))
+      await createAccount(name, type, openingBalance)
+      onAdded()
       setName('')
       setOpeningBalance('0')
     } catch (problem) {
@@ -53,8 +54,7 @@ export function AddAccountForm({ onAdded }: AddAccountFormProps) {
         </label>
         <Field
           label="Opening balance"
-          type="number"
-          step="0.01"
+          money
           value={openingBalance}
           onChange={setOpeningBalance}
           hint="Use a minus sign for money you owe"
