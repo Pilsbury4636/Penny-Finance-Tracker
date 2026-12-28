@@ -1,9 +1,9 @@
 ---
-name: finance-design-system
-description: Design rules for the Finance website in web/. Use when adding, restyling or reviewing any screen, form, list, button, chart or colour there. Holds the real tokens, layout and component rules, and a pre-ship checklist.
+name: penny-design-system
+description: Design rules for the Penny website in web/. Use when adding, restyling or reviewing any screen, form, list, button, chart or colour there. Holds the real tokens, layout and component rules, and a pre-ship checklist.
 ---
 
-# Finance design system
+# Penny design system
 
 For the React website in `web/`. All styles live in `web/src/styles.css`. Its tokens win over general advice.
 

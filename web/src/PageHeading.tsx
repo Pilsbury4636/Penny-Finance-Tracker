@@ -11,7 +11,7 @@ export function PageHeading({ title, unseen = false }: PageHeadingProps) {
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    document.title = `${title} · Finance`
+    document.title = `${title} · Penny`
   }, [title])
 
   useEffect(() => heading.current?.focus(), [])

@@ -1,4 +1,4 @@
-# Finance
+# Penny
 
 A personal finance app: accounts, categories and transactions. The API is Java with Spring Boot and
 PostgreSQL. The website, in `web/`, is React with TypeScript.

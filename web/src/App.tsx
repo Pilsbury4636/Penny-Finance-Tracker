@@ -62,7 +62,7 @@ export default function App() {
     return (
       <div className="signed-out">
         <div>
-          <p className="headline">Finance</p>
+          <p className="headline">Penny</p>
           <p className="hint">See all your accounts and where your money goes.</p>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
@@ -78,7 +78,7 @@ export default function App() {
   return (
     <>
       <header className="top-bar">
-        <p className="brand">Finance</p>
+        <p className="brand">Penny</p>
         <nav>
           <Link to="/accounts" current={path === '/' || path.startsWith('/accounts')}>Accounts</Link>
           <Link to="/categories" current={path === '/categories'}>Categories</Link>
