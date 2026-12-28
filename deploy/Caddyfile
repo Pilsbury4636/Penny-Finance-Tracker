@@ -1,0 +1,24 @@
+# The front door: gets the HTTPS certificate by itself, sends the website's files, and passes /api on to Java.
+DOMAIN {
+	encode
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		root * /opt/penny/web
+		# These have a new name whenever they change, so browsers can keep them.
+		header /assets/* Cache-Control "max-age=31536000, immutable"
+		header ?Cache-Control no-cache
+		# Every other address, such as /spending, is a screen of the website.
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -55,15 +55,11 @@ GitHub runs all of these on every push. See `.github/workflows/tests.yml`.
 
 ## Change the database
 
-Add a new file in `src/main/resources/db/migration`, such as `V4__add_budgets.sql`. The API runs it at the
+Add a new file in `src/main/resources/db/migration`, such as `V6__add_budgets.sql`. The API runs it at the
 next start. Never edit a file that has already run.
 
-## Before going online
+## Put it online
 
-- Use HTTPS. The login cookie needs it.
-- Set a new `DB_PASSWORD` and `JWT_SECRET` on the server.
-- Set `spring.jpa.show-sql=false`.
-- Send `index.html` for every address that isn't a file or under `/api`. Otherwise refreshing `/spending` fails.
-- Let visitors reach the API only through your proxy, and check that it sends `X-Forwarded-For`. If the proxy
-  has a public address, list it in `server.tomcat.remoteip.internal-proxies`. Otherwise the login and sign-up
-  limits count all visitors as one.
+See [deploy/README.md](deploy/README.md) for the AWS setup. `deploy\deploy.cmd` publishes a new version.
+
+The API must stay behind Caddy. The login and sign-up limits rely on the visitor's address that Caddy passes on.

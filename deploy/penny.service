@@ -1,0 +1,23 @@
+[Unit]
+Description=Penny API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=penny
+Environment=AWS_REGION=us-east-1
+# Only Caddy, on this same server, can reach the API.
+Environment=SERVER_ADDRESS=127.0.0.1
+Environment=SPRING_JPA_SHOW_SQL=false
+ExecStart=/opt/penny/start.sh
+# Java exits with 143 when it is stopped normally.
+SuccessExitStatus=143
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
