@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { AccountRow } from '../accounts/AccountRow'
+import { AccountSplit } from '../accounts/AccountSplit'
 import { AddAccountForm } from '../accounts/AddAccountForm'
+import { AddPanel } from '../AddPanel'
 import { listAccounts, type Account } from '../api/accounts'
-import { TransactionsPage } from './TransactionsPage'
+import { PageHeading } from '../PageHeading'
 
 export function AccountsPage() {
   // null means "still loading". An empty list means "loaded, but there are none".
@@ -10,7 +12,6 @@ export function AccountsPage() {
   const [error, setError] = useState<string | null>(null)
   // Adding 1 makes the effect below run again, which reloads the list.
   const [reloads, setReloads] = useState(0)
-  const [opened, setOpened] = useState<Account | null>(null)
 
   useEffect(() => {
     //Load the accounts the set the accounts
@@ -22,35 +23,29 @@ export function AccountsPage() {
     setReloads((count) => count + 1)
   }
 
-  if (opened) {
-    return <TransactionsPage account={opened} onBack={() => setOpened(null)} />
-  }
-
   return (
     <main className="content">
-      <h1>Accounts</h1>
+      <PageHeading title="Accounts" unseen />
+      {accounts !== null && accounts.length > 0 && <AccountSplit accounts={accounts} />}
       <div className="columns">
-        <section className="card">
+        <section>
           {error ? (
             <p className="error" role="alert">{error}</p>
           ) : accounts === null ? (
             <p className="hint">Loading…</p>
           ) : accounts.length === 0 ? (
-            <p className="hint">No accounts yet. Add your first one with the form.</p>
+            <p className="hint">No accounts yet. Add your first one, such as your checking account.</p>
           ) : (
             <ul className="list">
               {accounts.map((account) => (
-                <AccountRow
-                  key={account.id}
-                  account={account}
-                  onOpen={() => setOpened(account)}
-                  onChanged={handleChanged}
-                />
+                <AccountRow key={account.id} account={account} onChanged={handleChanged} />
               ))}
             </ul>
           )}
         </section>
-        <AddAccountForm onAdded={handleChanged} />
+        <AddPanel label="Add account">
+          {(close) => <AddAccountForm onAdded={() => { close(); handleChanged() }} onCancel={close} />}
+        </AddPanel>
       </div>
     </main>
   )

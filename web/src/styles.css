@@ -1,33 +1,53 @@
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f4f6f5, #121715);
-  --card: light-dark(#ffffff, #1b2220);
-  --text: light-dark(#17211d, #e7edea);
-  --muted: light-dark(#5a6962, #9aaba3);
-  --line: light-dark(#cbd5d0, #38443f);
-  --accent: light-dark(#0b6b4a, #5cc79b);
-  --on-accent: light-dark(#ffffff, #0c1a14);
-  --danger: light-dark(#b3261e, #ff9a92);
-  font: 16px/1.5 system-ui, sans-serif;
+  --page: light-dark(#ffffff, #171c2e);
+  --text: light-dark(#1b2447, #e9ecf6);
+  --muted: light-dark(#5b6382, #a3abc6);
+  /* For dividers. Too faint to be the only sign of where an input is. */
+  --line: light-dark(#dfe3ee, #303854);
+  --field-line: light-dark(#7f87a5, #6f789b);
+  --danger: light-dark(#a8202f, #ff9f9f);
+  --owed: light-dark(#a8202f, #dc5f5c);
+  font: 16px/1.5 'Archivo Variable', system-ui, sans-serif;
   color: var(--text);
   background: var(--page);
 }
 
+/* Each account type has one color, like the paper straps banks put around cash. --on-strap is the text on it. */
+[data-type='CHECKING'] { --strap: light-dark(#2b62b5, #5b8fe0); --on-strap: light-dark(#ffffff, #101426); }
+[data-type='SAVINGS'] { --strap: light-dark(#7a4fb0, #9a75d6); --on-strap: light-dark(#ffffff, #101426); }
+[data-type='CASH'] { --strap: light-dark(#149a8c, #2fa89a); --on-strap: #101426; }
+[data-type='INVESTMENT'] { --strap: light-dark(#b8860b, #b98a1e); --on-strap: #101426; }
+[data-type='CREDIT_CARD'] { --strap: var(--owed); --on-strap: light-dark(#ffffff, #101426); }
+
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1.25rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 1.25rem; }
 h2 { font-size: 1.125rem; line-height: 1.25; margin: 0 0 1rem; }
 p { margin: 0; }
 
+/* Read aloud by screen readers, but not shown. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The one big thing on each screen. */
+.headline {
+  font-size: clamp(2.25rem, 9vw, 3.5rem);
+  font-weight: 700;
+  font-stretch: 118%;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .signed-out {
   display: grid;
-  gap: 1.25rem;
+  gap: 2rem;
   width: min(100% - 2rem, 24rem);
   margin: 0 auto;
   padding: 12vh 0 2rem;
 }
-.brand { font-weight: 700; font-size: 1.125rem; color: var(--accent); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+.brand { font-weight: 700; font-stretch: 118%; font-size: 1.125rem; }
 
 form { display: grid; gap: 1rem; }
 .field { display: grid; gap: 0.25rem; }
@@ -37,8 +57,8 @@ input, select {
   font: inherit;
   color: inherit;
   background: var(--page);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
   padding: 0.625rem 0.75rem;
 }
 .money { position: relative; }
@@ -49,18 +69,23 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 button {
   font: inherit;
   font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
+  color: var(--page);
+  background: var(--text);
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 0.625rem 1rem;
   cursor: pointer;
 }
-button:hover { filter: brightness(1.08); }
+button:hover { background: color-mix(in srgb, var(--text) 85%, var(--page)); }
 button:disabled { opacity: 0.6; cursor: default; }
-button.link { color: var(--accent); background: none; padding: 0; text-decoration: underline; }
-button.danger { color: var(--danger); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.link { background: none; padding: 0; }
+.link { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
+.link:hover { text-decoration-thickness: 2px; }
+.link.danger { color: var(--danger); }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+button:not(.link):focus-visible { outline-color: var(--text); }
+/* A heading only takes the focus to be read aloud. There is nothing to press. */
+h1:focus { outline: none; }
 
 .error { color: var(--danger); }
 .hint, .switch, .loading { color: var(--muted); }
@@ -70,59 +95,84 @@ button.danger { color: var(--danger); }
 
 .top-bar {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.25rem;
+  /* Lines up with .content below. */
+  padding: 1rem max(1rem, (100% - 60rem) / 2);
 }
-.top-bar { flex-wrap: wrap; }
-.top-bar nav { display: flex; gap: 1rem; margin-right: auto; }
-.top-bar [aria-current] { color: var(--text); text-decoration: none; }
-.top-bar .username { min-width: 0; overflow-wrap: anywhere; }
+.top-bar nav { display: flex; gap: 1.25rem; margin-right: auto; }
+.top-bar nav .link { color: var(--muted); text-decoration: none; }
+.top-bar nav .link:hover { text-decoration: underline; }
+.top-bar nav [aria-current] { color: var(--text); }
+.top-bar .username { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
 @media (max-width: 30rem) {
   .top-bar .brand { margin-right: auto; }
   .top-bar nav { order: 1; width: 100%; }
 }
-.content { width: min(100% - 2rem, 60rem); margin: 2rem auto; }
+.content { width: min(100% - 2rem, 60rem); margin: 1.5rem auto 3rem; }
+.content.narrow > * { max-width: 40rem; }
 
-
-.columns { display: grid; gap: 1.25rem; align-items: start; }
+/* The list, with the add button beside it, or above or below it on a phone. */
+.columns { display: grid; gap: 1.5rem 3rem; align-items: start; }
 @media (min-width: 48rem) {
-  .columns { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .columns { grid-template-columns: minmax(0, 1fr) 18rem; }
+  .columns > .add { grid-area: 1 / 2; }
 }
+.add > button { width: 100%; }
+
+/* How the money is split: one block for each account, to scale, and what is owed under it on the same scale. */
+.strip { display: flex; gap: 2px; height: 2.75rem; margin-top: 1rem; }
+.strip > span { flex: 1 1 0; min-width: 3px; background: var(--strap); }
+.owed { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin-top: 0.25rem; font-size: 0.875rem; color: var(--muted); }
+/* Never shrinks, so it stays to scale. A label that does not fit goes under it. */
+.owed > span { flex: none; min-width: 3px; height: 0.875rem; background: var(--owed); }
+.split { margin-bottom: 1.5rem; }
+@media (min-width: 48rem) {
+  .strip { height: 4rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strip > span { transition: flex-grow 300ms ease-out; }
+}
+
+/* The top of an opened account, in the color of its type. */
+.strap { color: var(--on-strap); background: var(--strap); padding: 1.25rem max(1rem, (100% - 60rem) / 2) 1.5rem; }
+.strap .link { color: inherit; font-size: 0.9375rem; }
+.strap h1 { font-size: 1.125rem; margin: 1rem 0 0; overflow-wrap: anywhere; }
+
 .list { list-style: none; margin: 0; padding: 0; }
 .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 0.875rem 0;
+  padding: 0.8125rem 0;
   border-bottom: 1px solid var(--line);
 }
-.row:first-child { padding-top: 0; }
-.row:last-child { padding-bottom: 0; border-bottom: 0; }
+.row:last-child { border-bottom: 0; }
 .row > div { min-width: 0; }
+.row > .swatch { flex: none; align-self: stretch; width: 0.5rem; background: var(--strap); }
+.row > .swatch + div { margin-right: auto; }
 .row > .row-end { flex: none; text-align: right; }
 .row-actions { display: flex; justify-content: flex-end; gap: 1rem; font-size: 0.875rem; }
+.row-actions button { min-height: 1.5rem; }
+.row-actions .link { font-weight: 400; color: var(--muted); }
+.form-actions { display: flex; justify-content: space-between; gap: 1rem; }
 .row-form { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
-.row-form:first-child { padding-top: 0; }
-.row-form:last-child { padding-bottom: 0; border-bottom: 0; }
+.row-form:last-child { border-bottom: 0; }
 .row .hint { font-size: 0.875rem; }
 .row-title { font-weight: 600; overflow-wrap: anywhere; }
+a.row-title { text-decoration: none; }
+a.row-title:hover { text-decoration: underline; }
 .amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.amount.income { color: var(--accent); }
 .list-note { margin-top: 1rem; font-size: 0.875rem; }
-button.row-title { text-align: left; }
-.page-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0.75rem 0 1.25rem; }
-.page-title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.page-title .amount { font-size: 1.5rem; }
+.day { margin: 1.5rem 0 0; font-size: 0.9375rem; font-weight: 400; color: var(--muted); }
+section:first-child > .day { margin-top: 0; }
 
-.content.narrow { max-width: 40rem; }
-.month-picker { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 1.25rem; }
+.month-picker { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 1.5rem; }
 .month-picker h2 { margin: 0; }
-.spending-total { font-size: 1.5rem; margin-bottom: 1rem; }
+.spending { margin-top: 1rem; }
 .spending-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.375rem 1rem; padding: 0.625rem 0; }
 .spending-row .bar { grid-column: 1 / -1; }
 .spending-row .hint { display: inline-block; min-width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; }
-.bar { min-width: 2px; height: 0.625rem; background: var(--accent); border-radius: 0 4px 4px 0; }
+.bar { min-width: 2px; height: 0.875rem; background: var(--text); }

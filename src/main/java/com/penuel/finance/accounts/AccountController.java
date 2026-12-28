@@ -2,6 +2,7 @@ package com.penuel.finance.accounts;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -27,20 +28,22 @@ public class AccountController {
         Account account = accountService.create(
             userId, request.name(), request.type(),
             request.openingBalance());
-        return AccountResponse.from(account);
+        // A new account has no transactions yet, so it starts at its opening balance.
+        return AccountResponse.from(account, account.getOpeningBalance());
 
     }
 
     @GetMapping("/{id}")
     public AccountResponse get(@CurrentUserId Long userId, @PathVariable Long id) {
-        return AccountResponse.from(accountService.get(id, userId));
+        return AccountResponse.from(accountService.get(id, userId), accountService.currentBalance(id, userId));
     }
 
     @GetMapping
     public List<AccountResponse> list(@CurrentUserId Long userId) {
+        Map<Long, BigDecimal> balances = accountService.currentBalances(userId);
         return accountService.getByUserId(userId)
             .stream()
-            .map(AccountResponse::from)
+            .map(account -> AccountResponse.from(account, balances.get(account.getId())))
             .toList();
     }
 
@@ -49,6 +52,13 @@ public class AccountController {
         BigDecimal openingBalance = accountService.get(id, userId).getOpeningBalance();
         BigDecimal currentBalance = accountService.currentBalance(id, userId);
         return new BalanceResponse(id, openingBalance, currentBalance);
+    }
+
+    @PutMapping("/{id}/balance")
+    public BalanceResponse updateBalance(@CurrentUserId Long userId, @PathVariable Long id,
+     @Valid @RequestBody UpdateBalanceRequest request) {
+        accountService.updateBalance(id, userId, request.currentBalance());
+        return balance(userId, id);
     }
 
     @DeleteMapping("/{id}")

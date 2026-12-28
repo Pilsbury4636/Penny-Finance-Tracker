@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { AddPanel } from '../AddPanel'
 import { listCategories, type Category } from '../api/categories'
 import { CategoryForm } from '../categories/CategoryForm'
 import { CategoryRow } from '../categories/CategoryRow'
+import { PageHeading } from '../PageHeading'
 
 export function CategoriesPage() {
   // null means "still loading". An empty list means "loaded, but there are none".
@@ -21,15 +23,15 @@ export function CategoriesPage() {
 
   return (
     <main className="content">
-      <h1>Categories</h1>
+      <PageHeading title="Categories" />
       <div className="columns">
-        <section className="card">
+        <section>
           {error ? (
             <p className="error" role="alert">{error}</p>
           ) : categories === null ? (
             <p className="hint">Loading…</p>
           ) : categories.length === 0 ? (
-            <p className="hint">No categories yet. Add your first one with the form, such as Food or Rent.</p>
+            <p className="hint">No categories yet. Add your first one, such as Food or Rent.</p>
           ) : (
             <ul className="list">
               {categories.map((category) => (
@@ -38,10 +40,9 @@ export function CategoriesPage() {
             </ul>
           )}
         </section>
-        <section className="card">
-          <h2>Add a category</h2>
-          <CategoryForm onSaved={handleChanged} />
-        </section>
+        <AddPanel label="Add category">
+          {(close) => <CategoryForm onSaved={() => { close(); handleChanged() }} onCancel={close} />}
+        </AddPanel>
       </div>
     </main>
   )

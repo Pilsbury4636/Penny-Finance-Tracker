@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from 'react'
 import { login, type User } from '../api/auth'
 import { ApiError } from '../api/client'
 import { Field } from '../Field'
+import { PageHeading } from '../PageHeading'
 
 type LoginPageProps = {
   onLoggedIn: (user: User) => void
@@ -27,8 +28,8 @@ export function LoginPage({ onLoggedIn, onShowRegister }: LoginPageProps) {
   }
 
   return (
-    <main className="card">
-      <h1>Log in</h1>
+    <main>
+      <PageHeading title="Log in" />
       <form onSubmit={handleSubmit}>
         <Field label="Username" autoComplete="username" value={username} onChange={setUsername} />
         <Field

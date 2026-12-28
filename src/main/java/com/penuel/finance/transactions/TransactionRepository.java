@@ -32,6 +32,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         """)
     BigDecimal sumForAccount(@Param("accountId") Long accountId);
 
+    /** The same sum for all of the user's accounts at once. Accounts without transactions are left out. */
+    @Query("""
+        select new com.penuel.finance.transactions.AccountTotal(t.account.id, sum(case
+                   when t.transactionType = com.penuel.finance.transactions.TransactionType.INCOME
+                   then t.amount else -t.amount end))
+        from Transaction t
+        where t.account.user.id = :userId
+        group by t.account.id
+        """)
+    List<AccountTotal> sumPerAccount(@Param("userId") Long userId);
+
     /** Adds up the user's expenses per category, over all accounts, biggest first. */
     @Query("""
         select new com.penuel.finance.transactions.CategorySpending(c.id, c.name, sum(t.amount))

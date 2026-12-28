@@ -1,65 +1,94 @@
 import { useEffect, useState } from 'react'
-import { getBalance, type Account } from '../api/accounts'
+import { AddPanel } from '../AddPanel'
+import { getAccount, type Account } from '../api/accounts'
 import { listCategories, type Category } from '../api/categories'
 import { listTransactions, type TransactionPage } from '../api/transactions'
-import { formatMoney } from '../format'
+import { formatDay, formatMoney } from '../format'
+import { Link } from '../Link'
+import { PageHeading } from '../PageHeading'
 import { TransactionForm } from '../transactions/TransactionForm'
 import { TransactionRow } from '../transactions/TransactionRow'
 
 type TransactionsPageProps = {
-  account: Account
-  onBack: () => void
+  accountId: number
 }
 
-export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
+export function TransactionsPage({ accountId }: TransactionsPageProps) {
   const [result, setResult] = useState<TransactionPage | null>(null)
-  const [balance, setBalance] = useState<number | null>(null)
+  const [account, setAccount] = useState<Account | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
   // Adding 1 makes the effect below run again, which reloads everything on the page.
   const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
-    listTransactions(account.id).then(setResult).catch((problem) => setError(problem.message))
+    listTransactions(accountId).then(setResult).catch((problem) => setError(problem.message))
     
-    getBalance(account.id).then((result) => setBalance(result.currentBalance))
+    getAccount(accountId).then(setAccount)
     .catch((problem) => setError(problem.message))
 
     listCategories().then(setCategories).catch((problem) => setError(problem.message))
-  }, [account.id, reloads])
+  }, [accountId, reloads])
 
   function handleChanged() {
     setError(null)
     setReloads((count) => count + 1)
   }
 
+  if (account === null) {
+    return (
+      <main className="content">
+        <Link to="/accounts">Back to accounts</Link>
+        {error ? <p className="error" role="alert">{error}</p> : <p className="hint">Loading…</p>}
+      </main>
+    )
+  }
+
+  // The API sends the latest first, so the days are in that order too.
+  const days = [...new Set(result?.content.map((transaction) => transaction.date))]
+
   return (
-    <main className="content">
-      <button type="button" className="link" onClick={onBack}>Back to accounts</button>
-      <div className="page-title">
-        <h1>{account.name}</h1>
-        <p className="amount">{balance === null ? '…' : formatMoney(balance)}</p>
-      </div>
-      <div className="columns">
-        <section className="card">
+    <main>
+      <header className="strap" data-type={account.type}>
+        <Link to="/accounts">Back to accounts</Link>
+        <PageHeading title={account.name} />
+        <p className="headline">{formatMoney(account.currentBalance)}</p>
+      </header>
+      <div className="content columns">
+        <AddPanel label="Add transaction">
+          {(close) => (
+            <TransactionForm
+              accountId={accountId}
+              categories={categories}
+              onSaved={() => { close(); handleChanged() }}
+              onCancel={close}
+            />
+          )}
+        </AddPanel>
+        <div>
           {error ? (
             <p className="error" role="alert">{error}</p>
           ) : result === null ? (
             <p className="hint">Loading…</p>
           ) : result.content.length === 0 ? (
-            <p className="hint">No transactions yet. Add your first one with the form.</p>
+            <p className="hint">No transactions yet. Add your first one, such as today's lunch.</p>
           ) : (
             <>
-              <ul className="list">
-                {result.content.map((transaction) => (
-                  <TransactionRow
-                    key={transaction.id}
-                    transaction={transaction}
-                    categories={categories}
-                    onChanged={handleChanged}
-                  />
-                ))}
-              </ul>
+              {days.map((day) => (
+                <section key={day}>
+                  <h2 className="day">{formatDay(day)}</h2>
+                  <ul className="list">
+                    {result.content.filter((transaction) => transaction.date === day).map((transaction) => (
+                      <TransactionRow
+                        key={transaction.id}
+                        transaction={transaction}
+                        categories={categories}
+                        onChanged={handleChanged}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
               {result.page.totalElements > result.content.length && (
                 <p className="hint list-note">
                   Showing the latest {result.content.length} of {result.page.totalElements}
@@ -67,11 +96,7 @@ export function TransactionsPage({ account, onBack }: TransactionsPageProps) {
               )}
             </>
           )}
-        </section>
-        <section className="card">
-          <h2>Add a transaction</h2>
-          <TransactionForm accountId={account.id} categories={categories} onSaved={handleChanged} />
-        </section>
+        </div>
       </div>
     </main>
   )

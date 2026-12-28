@@ -56,6 +56,7 @@ next start. Never edit a file that has already run.
 - Use HTTPS. The login cookie needs it.
 - Set a new `DB_PASSWORD` and `JWT_SECRET` on the server.
 - Set `spring.jpa.show-sql=false`.
+- Send `index.html` for every address that isn't a file or under `/api`. Otherwise refreshing `/spending` fails.
 - Let visitors reach the API only through your proxy, and check that it sends `X-Forwarded-For`. If the proxy
   has a public address, list it in `server.tomcat.remoteip.internal-proxies`. Otherwise the login and sign-up
   limits count all visitors as one.

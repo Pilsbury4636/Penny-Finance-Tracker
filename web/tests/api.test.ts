@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { createAccount, deleteAccount, getBalance, renameAccount } from '../src/api/accounts.ts'
+import { createAccount, deleteAccount, getAccount, renameAccount, updateBalance } from '../src/api/accounts.ts'
 import { createCategory, deleteCategory, listCategories, renameCategory } from '../src/api/categories.ts'
 import { getMe, login, logout, register } from '../src/api/auth.ts'
 import { ApiError } from '../src/api/client.ts'
@@ -60,11 +60,11 @@ test('sends each form as the API expects it', async () => {
 test('puts the account id and the month in the address', async () => {
   replyWith(200, {})
 
-  await getBalance(4)
+  await getAccount(4)
   await listTransactions(4)
   await getSpending('2026-12')
 
-  assert.equal(sent[0].url, '/api/accounts/4/balance')
+  assert.equal(sent[0].url, '/api/accounts/4')
   assert.match(sent[1].url, /^\/api\/transactions\?accountId=4&/)
   assert.equal(sent[2].url, '/api/transactions/spending?month=2026-12')
 })
@@ -83,12 +83,15 @@ test('edits and deletes the right transaction', async () => {
   ])
 })
 
-test('renames and deletes the right account', async () => {
+test('edits, renames and deletes the right account', async () => {
+  replyWith(200, {})
+  await updateBalance(4, '-12.34')
   replyWith(204)
   await renameAccount(4, 'Everyday')
   await deleteAccount(4)
 
   assert.deepEqual(sent.map(({ method, url, body }) => ({ method, url, body })), [
+    { method: 'PUT', url: '/api/accounts/4/balance', body: { currentBalance: '-12.34' } },
     { method: 'PATCH', url: '/api/accounts/4', body: { name: 'Everyday' } },
     { method: 'DELETE', url: '/api/accounts/4', body: undefined },
   ])
@@ -144,6 +147,6 @@ test('reloads the page only when a login has ended', async () => {
   await assert.rejects(login('penny', 'wrong'), ApiError)
   assert.equal(reloads, 0)
 
-  await assert.rejects(getBalance(4), ApiError)
+  await assert.rejects(getAccount(4), ApiError)
   assert.equal(reloads, 1)
 })

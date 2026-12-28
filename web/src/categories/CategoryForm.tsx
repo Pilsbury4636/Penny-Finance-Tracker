@@ -7,7 +7,7 @@ type CategoryFormProps = {
   /** The category to rename. Left out when adding a new one. */
   category?: Category
   onSaved: () => void
-  onCancel?: () => void
+  onCancel: () => void
 }
 
 /** Adds a new category, or renames the one it is given. */
@@ -30,14 +30,12 @@ export function CategoryForm({ category, onSaved, onCancel }: CategoryFormProps)
         await createCategory(name)
       }
       onSaved()
-      setName('')
     } catch (problem) {
       if (problem instanceof ApiError && Object.keys(problem.fields).length > 0) {
         setFieldErrors(problem.fields)
       } else {
         setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
       }
-    } finally {
       setSending(false)
     }
   }
@@ -47,14 +45,14 @@ export function CategoryForm({ category, onSaved, onCancel }: CategoryFormProps)
       <Field
         label="Name"
         autoComplete="off"
-        autoFocus={category !== undefined}
+        autoFocus
         value={name}
         onChange={setName}
         error={fieldErrors.name}
       />
       {error && <p className="error" role="alert">{error}</p>}
       <button disabled={sending}>{sending ? 'Saving…' : category ? 'Save name' : 'Add category'}</button>
-      {onCancel && <button type="button" className="link" onClick={onCancel}>Cancel</button>}
+      <button type="button" className="link" onClick={onCancel}>Cancel</button>
     </form>
   )
 }

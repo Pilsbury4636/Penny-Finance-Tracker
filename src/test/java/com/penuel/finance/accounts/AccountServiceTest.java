@@ -82,10 +82,13 @@ class AccountServiceTest extends ServiceTest {
 
         assertThatThrownBy(() -> accountService.get(id, stranger)).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> accountService.currentBalance(id, stranger)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> accountService.updateBalance(id, stranger, BigDecimal.ONE))
+                .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> accountService.rename(id, stranger, "Stolen")).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> accountService.delete(id, stranger)).isInstanceOf(NotFoundException.class);
 
         assertThat(accountService.get(id, owner).getName()).isEqualTo("Checking");
+        assertThat(accountService.currentBalance(id, owner)).isEqualByComparingTo("100");
     }
 
     @Test
@@ -99,6 +102,34 @@ class AccountServiceTest extends ServiceTest {
         addTransaction(other, TransactionType.INCOME, "9999");
 
         assertThat(accountService.currentBalance(id, owner)).isEqualByComparingTo("1674.75");
+    }
+
+    @Test
+    void currentBalancesCoversEveryAccountOfTheUserOnly() {
+        Long checking = newAccount("Checking", "100");
+        Long savings = newAccount("Savings", "10");
+        Long theirs = accountService.create(stranger, "Theirs", AccountType.CASH, null).getId();
+        addTransaction(checking, TransactionType.INCOME, "50");
+        addTransaction(checking, TransactionType.EXPENSE, "20.25");
+
+        assertThat(accountService.currentBalances(owner)).containsOnlyKeys(checking, savings).doesNotContainKey(theirs);
+        assertThat(accountService.currentBalances(owner).get(checking)).isEqualByComparingTo("129.75");
+        assertThat(accountService.currentBalances(owner).get(savings)).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void updateBalanceMovesTheOpeningBalanceAndKeepsTransactions() {
+        Long id = newAccount("Checking", "100");
+        addTransaction(id, TransactionType.INCOME, "50");
+        addTransaction(id, TransactionType.EXPENSE, "20.25");
+
+        accountService.updateBalance(id, owner, new BigDecimal("-10.50"));
+
+        assertThat(accountService.currentBalance(id, owner)).isEqualByComparingTo("-10.50");
+        assertThat(accountService.get(id, owner).getOpeningBalance()).isEqualByComparingTo("-40.25");
+
+        addTransaction(id, TransactionType.INCOME, "1");
+        assertThat(accountService.currentBalance(id, owner)).isEqualByComparingTo("-9.50");
     }
 
     @Test

@@ -25,9 +25,9 @@ export function SpendingList({ month }: SpendingListProps) {
 
   return (
     <>
-      <p className="hint">Total spent</p>
-      <p className="amount spending-total">{formatMoney(total)}</p>
-      <ul className="list">
+      <p className="hint">You spent</p>
+      <p className="headline">{formatMoney(total)}</p>
+      <ul className="list spending">
         {spending.map((item) => (
           <li key={item.categoryId} className="spending-row">
             <span className="row-title">{item.categoryName ?? 'No category'}</span>

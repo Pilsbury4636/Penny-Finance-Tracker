@@ -9,14 +9,8 @@ export type Account = {
   name: string
   type: AccountType
   openingBalance: number
-  createdAt: string
-}
-
-/** Matches BalanceResponse in the Java code. */
-export type Balance = {
-  accountId: number
-  openingBalance: number
   currentBalance: number
+  createdAt: string
 }
 
 /** Returns all of the logged-in users accounts. */
@@ -24,11 +18,16 @@ export function listAccounts() : Promise<Account[]> {
   return request<Account[]>('GET', '/accounts')
 }
 
-/** Returns the balance of the requested account */
-
-export function getBalance(accountId: number) : Promise<Balance> {
-  return request<Balance>('GET', `/accounts/${accountId}/balance`)
+/** Returns one account, with its balance. */
+export function getAccount(id: number): Promise<Account> {
+  return request<Account>('GET', `/accounts/${id}`)
 }
+
+/** Sets what the balance is now. The API moves the opening balance to match. */
+export async function updateBalance(accountId: number, currentBalance: string): Promise<void> {
+  await request('PUT', `/accounts/${accountId}/balance`, { currentBalance })
+}
+
 /** Creates an account */
 export function createAccount(name: string, type: AccountType, openingBalance: string) : Promise<Account>{
   return request<Account>('POST', '/accounts', { name, type, openingBalance })

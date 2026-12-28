@@ -2,12 +2,15 @@ package com.penuel.finance.accounts;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.penuel.finance.common.ConflictException;
 import com.penuel.finance.common.NotFoundException;
+import com.penuel.finance.transactions.AccountTotal;
 import com.penuel.finance.transactions.TransactionRepository;
 import com.penuel.finance.users.User;
 import com.penuel.finance.users.UserRepository;
@@ -58,6 +61,23 @@ public class AccountService {
     public BigDecimal currentBalance(Long accountId, Long userId) {
         Account account = get(accountId, userId);
         return account.getOpeningBalance().add(transactions.sumForAccount(accountId));
+    }
+
+    /** The current balance of each of the user's accounts, by account id. */
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> currentBalances(Long userId) {
+        Map<Long, BigDecimal> totals = transactions.sumPerAccount(userId).stream()
+                .collect(Collectors.toMap(AccountTotal::accountId, AccountTotal::total));
+        return accounts.findByUserIdOrderByNameAsc(userId).stream()
+                .collect(Collectors.toMap(Account::getId, account ->
+                        account.getOpeningBalance().add(totals.getOrDefault(account.getId(), BigDecimal.ZERO))));
+    }
+
+    /** Moves the opening balance so that, with the transactions added, the account ends up at newBalance. */
+    @Transactional
+    public void updateBalance(Long accountId, Long userId, BigDecimal newBalance) {
+        Account account = get(accountId, userId);
+        account.setOpeningBalance(newBalance.subtract(transactions.sumForAccount(accountId)));
     }
 
     @Transactional

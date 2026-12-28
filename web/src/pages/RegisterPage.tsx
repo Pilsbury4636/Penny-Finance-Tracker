@@ -1,5 +1,6 @@
 import { type SubmitEvent, useState } from 'react'
 import { Field } from '../Field'
+import { PageHeading } from '../PageHeading'
 import { login, register, type User } from '../api/auth'
 import { ApiError } from '../api/client'
 
@@ -37,8 +38,8 @@ export function RegisterPage({ onLoggedIn, onShowLogin }: RegisterPageProps) {
   }
 
   return (
-    <main className="card">
-      <h1>Create an account</h1>
+    <main>
+      <PageHeading title="Create an account" />
       <form onSubmit={handleSubmit}>
         <Field
           label="Username"

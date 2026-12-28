@@ -8,11 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -59,7 +61,8 @@ class AccountControllerTest {
                 .andExpect(jsonPath("$.id").value(42))
                 .andExpect(jsonPath("$.name").value("Checking"))
                 .andExpect(jsonPath("$.type").value("CHECKING"))
-                .andExpect(jsonPath("$.openingBalance").value(100));
+                .andExpect(jsonPath("$.openingBalance").value(100))
+                .andExpect(jsonPath("$.currentBalance").value(100));
     }
 
     @ParameterizedTest
@@ -78,20 +81,24 @@ class AccountControllerTest {
     @Test
     void listReturnsAccounts() throws Exception {
         when(accountService.getByUserId(USER_ID)).thenReturn(List.of(checking()));
+        when(accountService.currentBalances(USER_ID)).thenReturn(Map.of(ACCOUNT_ID, new BigDecimal("250")));
 
         mvc.perform(get("/api/accounts").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(42));
+                .andExpect(jsonPath("$[0].id").value(42))
+                .andExpect(jsonPath("$[0].currentBalance").value(250));
     }
 
     @Test
     void getReturnsAccount() throws Exception {
         when(accountService.get(ACCOUNT_ID, USER_ID)).thenReturn(checking());
+        when(accountService.currentBalance(ACCOUNT_ID, USER_ID)).thenReturn(new BigDecimal("250"));
 
         mvc.perform(get("/api/accounts/42").with(asUser(USER_ID)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(42));
+                .andExpect(jsonPath("$.id").value(42))
+                .andExpect(jsonPath("$.currentBalance").value(250));
     }
 
     @Test
@@ -104,6 +111,27 @@ class AccountControllerTest {
                 .andExpect(jsonPath("$.accountId").value(42))
                 .andExpect(jsonPath("$.openingBalance").value(100))
                 .andExpect(jsonPath("$.currentBalance").value(250));
+    }
+
+    @Test
+    void updateBalanceSavesAndReturnsTheBalance() throws Exception {
+        when(accountService.get(ACCOUNT_ID, USER_ID)).thenReturn(checking());
+        when(accountService.currentBalance(ACCOUNT_ID, USER_ID)).thenReturn(new BigDecimal("-12.34"));
+
+        mvc.perform(put("/api/accounts/42/balance").with(asUser(USER_ID))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"currentBalance\": -12.34}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentBalance").value(-12.34));
+        verify(accountService).updateBalance(ACCOUNT_ID, USER_ID, new BigDecimal("-12.34"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"currentBalance\": 1.234}", "{\"currentBalance\": 1234567890123456}"})
+    void updateBalanceRejectsInvalidBody(String body) throws Exception {
+        mvc.perform(put("/api/accounts/42/balance").with(asUser(USER_ID))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(accountService);
     }
 
     @Test

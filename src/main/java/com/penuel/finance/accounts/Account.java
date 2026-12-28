@@ -86,6 +86,10 @@ public class Account {
         return openingBalance;
     }
 
+    public void setOpeningBalance(BigDecimal openingBalance) {
+        this.openingBalance = openingBalance;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

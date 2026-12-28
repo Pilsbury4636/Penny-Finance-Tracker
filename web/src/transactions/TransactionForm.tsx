@@ -11,7 +11,7 @@ type TransactionFormProps = {
   /** The transaction to edit. Left out when adding a new one. */
   transaction?: Transaction
   onSaved: () => void
-  onCancel?: () => void
+  onCancel: () => void
 }
 
 /** Adds a new transaction, or edits the one it is given. */
@@ -38,16 +38,12 @@ export function TransactionForm({ accountId, categories, transaction, onSaved, o
         await createTransaction({ accountId, categoryId, type, amount, date, description })
       }
       onSaved()
-      setAmount('')
-      setCategoryId(null)
-      setDescription('')
     } catch (problem) {
       if (problem instanceof ApiError && Object.keys(problem.fields).length > 0) {
         setFieldErrors(problem.fields)
       } else {
         setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
       }
-    } finally {
       setSending(false)
     }
   }
@@ -56,7 +52,7 @@ export function TransactionForm({ accountId, categories, transaction, onSaved, o
     <form onSubmit={handleSubmit}>
       <label className="field">
         <span>Type</span>
-        <select autoFocus={transaction !== undefined} value={type} onChange={(event) => setType(event.target.value as TransactionType)}>
+        <select autoFocus value={type} onChange={(event) => setType(event.target.value as TransactionType)}>
           <option value="EXPENSE">Expense</option>
           <option value="INCOME">Income</option>
         </select>
@@ -93,7 +89,7 @@ export function TransactionForm({ accountId, categories, transaction, onSaved, o
       />
       {error && <p className="error" role="alert">{error}</p>}
       <button disabled={sending}>{sending ? 'Saving…' : transaction ? 'Save changes' : 'Add transaction'}</button>
-      {onCancel && <button type="button" className="link" onClick={onCancel}>Cancel</button>}
+      <button type="button" className="link" onClick={onCancel}>Cancel</button>
     </form>
   )
 }

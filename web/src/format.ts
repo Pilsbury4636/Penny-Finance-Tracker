@@ -10,6 +10,8 @@ const money = new Intl.NumberFormat(undefined, {
   currencyDisplay: 'narrowSymbol',
   // Up to 4, so an older amount saved with more decimals is shown as it is, not rounded.
   maximumFractionDigits: 4,
+  // Never "-$0.00", which adding up amounts could otherwise give.
+  signDisplay: 'negative',
 })
 
 /** 1234.5 becomes "$1,234.50". */
@@ -31,10 +33,10 @@ export const accountTypeNames: Record<AccountType, string> = {
   INVESTMENT: 'Investment',
 }
 
-const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' })
 
-/** "2026-12-26" becomes "Dec 26, 2026". UTC on both sides, so the day never shifts. */
-export function formatDate(date: string): string {
+/** "2026-12-26" becomes "Saturday, December 26, 2026". UTC on both sides, so the day never shifts. */
+export function formatDay(date: string): string {
   return day.format(new Date(date))
 }
 

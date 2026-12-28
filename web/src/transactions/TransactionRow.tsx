@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Category } from '../api/categories'
 import { ApiError } from '../api/client'
 import { deleteTransaction, type Transaction } from '../api/transactions'
-import { formatDate, formatMoney } from '../format'
+import { formatMoney } from '../format'
 import { TransactionForm } from './TransactionForm'
 
 type TransactionRowProps = {
@@ -58,12 +58,12 @@ export function TransactionRow({ transaction, categories, onChanged }: Transacti
     <li className="row">
       <div>
         <p className="row-title">{title}</p>
-        <p className="hint">{formatDate(transaction.date)}{category && ` · ${category.name}`}</p>
+        {category && <p className="hint">{category.name}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="row-end">
-        <p className={income ? 'amount income' : 'amount'}>
-          {formatMoney(income ? transaction.amount : -transaction.amount)}
+        <p className="amount">
+          {income ? `+${formatMoney(transaction.amount)}` : formatMoney(-transaction.amount)}
         </p>
         <div className="row-actions">
           <button type="button" className="link" aria-label={`Edit ${title}`} onClick={() => setEditing(true)}>

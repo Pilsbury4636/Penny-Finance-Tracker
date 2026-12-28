@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { addMonths, formatMonth, today } from '../format'
+import { PageHeading } from '../PageHeading'
 import { SpendingList } from '../spending/SpendingList'
 
 export function SpendingPage() {
@@ -8,8 +9,8 @@ export function SpendingPage() {
 
   return (
     <main className="content narrow">
-      <h1>Spending</h1>
-      <section className="card">
+      <PageHeading title="Spending" unseen />
+      <section>
         <div className="month-picker">
           <button type="button" className="link" onClick={() => setMonth(addMonths(month, -1))}>Previous</button>
           <h2 aria-live="polite">{formatMonth(month)}</h2>

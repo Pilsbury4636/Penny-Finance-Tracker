@@ -1,22 +1,38 @@
 import { useEffect, useState } from 'react'
 import { getMe, logout, type User } from './api/auth'
 import { ApiError } from './api/client'
+import { Link } from './Link'
+import { PageHeading } from './PageHeading'
 import { AccountsPage } from './pages/AccountsPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { SpendingPage } from './pages/SpendingPage'
+import { TransactionsPage } from './pages/TransactionsPage'
+import { navigate, usePath } from './route'
 
-type Screen = 'accounts' | 'categories' | 'spending'
+/** Picks the screen that belongs to an address. */
+function Screen({ path }: { path: string }) {
+  const accountId = /^\/accounts\/(\d+)$/.exec(path)?.[1]
+  // The key starts the page afresh for each account.
+  if (accountId) return <TransactionsPage key={accountId} accountId={Number(accountId)} />
+  if (path === '/' || path === '/accounts') return <AccountsPage />
+  if (path === '/categories') return <CategoriesPage />
+  if (path === '/spending') return <SpendingPage />
+  return (
+    <main className="content">
+      <PageHeading title="Page not found" />
+      <Link to="/accounts">Go to your accounts</Link>
+    </main>
+  )
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState<'login' | 'register'>('login')
-  const [screen, setScreen] = useState<Screen>('accounts')
-  // Counts menu clicks. A new key starts AccountsPage afresh, so "Accounts" also leaves an opened account.
-  const [visits, setVisits] = useState(0)
+  const path = usePath()
 
   // Runs once when the page opens: the cookie may still be valid from last time.
   useEffect(() => {
@@ -31,15 +47,11 @@ export default function App() {
       .finally(() => setChecking(false))
   }, [])
 
-  function show(next: Screen) {
-    setScreen(next)
-    setVisits((count) => count + 1)
-  }
-
   async function handleLogout() {
     await logout()
     setUser(null)
-    setScreen('accounts')
+    // The next person to log in here should not land on this person's account.
+    navigate('/')
   }
   
   if (checking) {
@@ -49,7 +61,10 @@ export default function App() {
   if (!user) {
     return (
       <div className="signed-out">
-        <p className="brand">Finance</p>
+        <div>
+          <p className="headline">Finance</p>
+          <p className="hint">See all your accounts and where your money goes.</p>
+        </div>
         {error && <p className="error" role="alert">{error}</p>}
         {page === 'login' ? (
           <LoginPage onLoggedIn={setUser} onShowRegister={() => setPage('register')} />
@@ -65,35 +80,14 @@ export default function App() {
       <header className="top-bar">
         <p className="brand">Finance</p>
         <nav>
-          <button
-            type="button"
-            className="link"
-            aria-current={screen === 'accounts' ? 'page' : undefined}
-            onClick={() => show('accounts')}
-          >
-            Accounts
-          </button>
-          <button
-            type="button"
-            className="link"
-            aria-current={screen === 'categories' ? 'page' : undefined}
-            onClick={() => show('categories')}
-          >
-            Categories
-          </button>
-          <button
-            type="button"
-            className="link"
-            aria-current={screen === 'spending' ? 'page' : undefined}
-            onClick={() => show('spending')}
-          >
-            Spending
-          </button>
+          <Link to="/accounts" current={path === '/' || path.startsWith('/accounts')}>Accounts</Link>
+          <Link to="/categories" current={path === '/categories'}>Categories</Link>
+          <Link to="/spending" current={path === '/spending'}>Spending</Link>
         </nav>
         <span className="username">{user.username}</span>
         <button type="button" className="link" onClick={handleLogout}>Log out</button>
       </header>
-      {screen === 'accounts' ? <AccountsPage key={visits} /> : screen === 'categories' ? <CategoriesPage /> : <SpendingPage />}
+      <Screen path={path} />
     </>
   )
 }
