@@ -14,12 +14,12 @@ import { TransactionsPage } from './pages/TransactionsPage'
 import { navigate, usePath } from './route'
 
 /** Picks the screen that belongs to an address. */
-function Screen({ path }: { path: string }) {
+function Screen({ path, user }: { path: string; user: User }) {
   const accountId = /^\/accounts\/(\d+)$/.exec(path)?.[1]
   // The key starts the page afresh for each account.
   if (accountId) return <TransactionsPage key={accountId} accountId={Number(accountId)} />
   const importId = /^\/accounts\/(\d+)\/import$/.exec(path)?.[1]
-  if (importId) return <ImportPage key={importId} accountId={Number(importId)} />
+  if (importId) return <ImportPage key={importId} accountId={Number(importId)} demo={user.demo} />
   if (path === '/' || path === '/accounts') return <AccountsPage />
   if (path === '/categories') return <CategoriesPage />
   if (path === '/spending') return <SpendingPage />
@@ -111,7 +111,7 @@ export default function App() {
         <span className="username">{user.username}</span>
         <button type="button" className="link" onClick={handleLogout}>Log out</button>
       </header>
-      <Screen path={path} />
+      <Screen path={path} user={user} />
     </>
   )
 }

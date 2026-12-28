@@ -85,6 +85,7 @@ public class DemoService {
         Category transport = categories.save(new Category(user, "Transport", new BigDecimal("50")));
         Category bills = categories.save(new Category(user, "Bills", new BigDecimal("150")));
 
+        // The sample bank file in web/src/transactions/sampleFile.ts repeats the 71.36 and the 320 on the card.
         List<Transaction> sample = new ArrayList<>();
         for (int monthsAgo = MONTHS - 1; monthsAgo >= 0; monthsAgo--) {
             LocalDate first = today.withDayOfMonth(1).minusMonths(monthsAgo);

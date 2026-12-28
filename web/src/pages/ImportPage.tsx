@@ -5,16 +5,19 @@ import { Link } from '../Link'
 import { PageHeading } from '../PageHeading'
 import { openBankFile, readRows, type BankFile, type Columns } from '../transactions/bankFile'
 import { ImportPreview } from '../transactions/ImportPreview'
+import { sampleFile } from '../transactions/sampleFile'
 
 type ImportPageProps = {
   accountId: number
+  /** Demo visitors can use a sample file. */
+  demo: boolean
 }
 
 const MAX_ROWS = 1000
 const MAX_BYTES = 2_000_000
 
 /** Reads a CSV file from the bank. The file itself never leaves the browser, only the chosen transactions do. */
-export function ImportPage({ accountId }: ImportPageProps) {
+export function ImportPage({ accountId, demo }: ImportPageProps) {
   const [account, setAccount] = useState<Account | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -37,10 +40,13 @@ export function ImportPage({ accountId }: ImportPageProps) {
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0]
-    if (!chosen) return
+    if (chosen) openText(chosen.size > MAX_BYTES ? '' : await chosen.text())
+  }
+
+  function openText(text: string) {
     setFile(null)
     setFileError(null)
-    const found = chosen.size > MAX_BYTES ? null : openBankFile(await chosen.text())
+    const found = openBankFile(text)
     if (found === null) {
       setFileError("Penny can't find transactions in this file. Download it from your bank again, and choose CSV.")
     } else if (found.rows.length > MAX_ROWS) {
@@ -86,6 +92,12 @@ export function ImportPage({ accountId }: ImportPageProps) {
         <input type="file" accept=".csv,text/csv" onChange={handleFile} />
         <small className="hint">On your bank's website, look for "Download" or "Export" and choose CSV.</small>
       </label>
+      {demo && (
+        <p>
+          No bank file at hand?{' '}
+          <button type="button" className="link" onClick={() => openText(sampleFile())}>Use a sample file</button>
+        </p>
+      )}
       {fileError && <p className="error" role="alert">{fileError}</p>}
       {file && rows && (
         <>

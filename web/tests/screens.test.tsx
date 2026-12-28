@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../src/App'
 import type { Transaction } from '../src/api/transactions'
+import { addMonths, today } from '../src/format'
 
 type Sent = { method: string; path: string; query: URLSearchParams; body: unknown }
 type Reply = { status: number; body?: unknown }
 
-const penny = { id: 1, username: 'penny', email: 'penny@example.com', createdAt: '' }
+const penny = { id: 1, username: 'penny', email: 'penny@example.com', createdAt: '', demo: false }
 const checking = { id: 1, name: 'Checking', type: 'CHECKING', openingBalance: 0, currentBalance: 500, createdAt: '' }
 const card = { id: 2, name: 'Card', type: 'CREDIT_CARD', openingBalance: 0, currentBalance: -120.5, createdAt: '' }
 const food = { id: 5, name: 'Food', monthlyBudget: null }
@@ -353,6 +354,24 @@ test('an import whose reply got lost is not offered a second time', async () => 
 
   expect((await screen.findByRole('alert')).textContent).toMatch(/Can't reach the server/)
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add 0 transactions' }).disabled).toBe(true)
+})
+
+test('only demo visitors are offered a sample file, which has rows the demo already holds', async () => {
+  const month = addMonths(today().slice(0, 7), -1)
+  api['GET /transactions/range'] = ok([
+    transaction({ accountId: 2, date: `${month}-24`, amount: 71.36 }),
+    transaction({ accountId: 1, toAccountId: 2, type: 'TRANSFER', date: `${month}-20`, amount: 320 }),
+  ])
+  open('/accounts/2/import')
+  await screen.findByLabelText(/^CSV file/)
+  expect(screen.queryByRole('button', { name: 'Use a sample file' })).toBeNull()
+  cleanup()
+
+  api['GET /users/me'] = ok({ ...penny, demo: true })
+  const user = open('/accounts/2/import')
+  await user.click(await screen.findByRole('button', { name: 'Use a sample file' }))
+  expect(await screen.findByRole('button', { name: 'Add 5 transactions' })).toBeTruthy()
+  expect(screen.getByText(/^2 already in Penny/)).toBeTruthy()
 })
 
 test('a file that is not from a bank is refused', async () => {

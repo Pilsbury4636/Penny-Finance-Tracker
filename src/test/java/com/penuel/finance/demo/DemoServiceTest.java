@@ -39,6 +39,8 @@ class DemoServiceTest extends ServiceTest {
         Long second = demoService.start().user().getId();
 
         assertThat(first).isNotEqualTo(second);
+        assertThat(userService.getById(first).isDemo()).isTrue();
+        assertThat(userService.getById(newUser()).isDemo()).isFalse();
         List<Account> accounts = accountService.getByUserId(first);
         assertThat(accounts).hasSize(4);
         assertThat(categoryService.listForUser(first)).hasSize(5)

@@ -60,6 +60,10 @@ public class User {
         return user;
     }
 
+    public boolean isDemo() {
+        return demo;
+    }
+
     /** Trims and lowercases a username; returns null for null. */
     public static String normalizeUsername(String username) {
         return username == null ? null : username.trim().toLowerCase(Locale.ROOT);

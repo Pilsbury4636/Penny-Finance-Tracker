@@ -6,6 +6,8 @@ export type User = {
   username: string
   email: string
   createdAt: string
+  /** True for a visitor of the demo. */
+  demo: boolean
 }
 
 /** Returns the logged-in user. Throws an ApiError with status 401 if nobody is logged in. */
