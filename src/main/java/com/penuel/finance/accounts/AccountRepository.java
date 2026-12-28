@@ -4,10 +4,17 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
     List<Account> findByUserIdOrderByNameAsc(Long userId);
     Optional<Account> findByIdAndUserId(Long id, Long userId);
     boolean existsByUserIdAndNameIgnoreCase(Long userId, String name);
     boolean existsByUserIdAndNameIgnoreCaseAndIdNot(Long userId, String name, Long id);
+
+    @Modifying
+    @Query("delete from Account x where x.user.id in :userIds")
+    void deleteForUsers(@Param("userIds") List<Long> userIds);
 }

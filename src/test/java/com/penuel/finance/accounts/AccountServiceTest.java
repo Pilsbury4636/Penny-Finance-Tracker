@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class AccountServiceTest extends ServiceTest {
     }
 
     private void addTransaction(Long accountId, TransactionType type, String amount) {
-        transactionService.create(owner, accountId, null, type, new BigDecimal(amount), TODAY, null);
+        transactionService.create(owner, accountId, null, null, type, new BigDecimal(amount), TODAY, null);
     }
 
     @Test
@@ -112,9 +113,10 @@ class AccountServiceTest extends ServiceTest {
         addTransaction(checking, TransactionType.INCOME, "50");
         addTransaction(checking, TransactionType.EXPENSE, "20.25");
 
-        assertThat(accountService.currentBalances(owner)).containsOnlyKeys(checking, savings).doesNotContainKey(theirs);
-        assertThat(accountService.currentBalances(owner).get(checking)).isEqualByComparingTo("129.75");
-        assertThat(accountService.currentBalances(owner).get(savings)).isEqualByComparingTo("10");
+        Map<Long, BigDecimal> balances = accountService.currentBalances(owner, accountService.getByUserId(owner));
+        assertThat(balances).containsOnlyKeys(checking, savings).doesNotContainKey(theirs);
+        assertThat(balances.get(checking)).isEqualByComparingTo("129.75");
+        assertThat(balances.get(savings)).isEqualByComparingTo("10");
     }
 
     @Test
@@ -158,6 +160,20 @@ class AccountServiceTest extends ServiceTest {
         accountService.delete(id, owner);
 
         assertThatThrownBy(() -> accountService.get(id, owner)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void transferMovesMoneyBetweenBothBalances() {
+        Long checking = newAccount("Checking", "100");
+        Long card = newAccount("Card", "-50");
+        transactionService.create(owner, checking, card, null, TransactionType.TRANSFER, new BigDecimal("30.25"), TODAY, null);
+
+        assertThat(accountService.currentBalance(checking, owner)).isEqualByComparingTo("69.75");
+        assertThat(accountService.currentBalance(card, owner)).isEqualByComparingTo("-19.75");
+        Map<Long, BigDecimal> balances = accountService.currentBalances(owner, accountService.getByUserId(owner));
+        assertThat(balances.get(checking)).isEqualByComparingTo("69.75");
+        assertThat(balances.get(card)).isEqualByComparingTo("-19.75");
+        assertThatThrownBy(() -> accountService.delete(card, owner)).isInstanceOf(ConflictException.class);
     }
 
     @Test

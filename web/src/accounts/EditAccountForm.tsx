@@ -1,7 +1,7 @@
 import { type SubmitEvent, useState } from 'react'
 import { deleteAccount, renameAccount, updateBalance, type Account } from '../api/accounts'
-import { ApiError } from '../api/client'
 import { Field } from '../Field'
+import { useSubmit } from '../useSubmit'
 
 type EditAccountFormProps = {
   account: Account
@@ -13,41 +13,24 @@ export function EditAccountForm({ account, onClose }: EditAccountFormProps) {
   const oldBalance = account.currentBalance.toFixed(2)
   const [name, setName] = useState(account.name)
   const [balance, setBalance] = useState(oldBalance)
-  const [error, setError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [sending, setSending] = useState(false)
-
-  /** Runs the requests, then closes the form. If one fails, the form stays open and says why. */
-  async function send(requests: () => Promise<void>) {
-    setError(null)
-    setFieldErrors({})
-    setSending(true)
-
-    try {
-      await requests()
-      onClose()
-    } catch (problem) {
-      if (problem instanceof ApiError && Object.keys(problem.fields).length > 0) {
-        setFieldErrors(problem.fields)
-      } else {
-        setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
-      }
-      setSending(false)
-    }
-  }
+  const { error, fieldErrors, sending, submit } = useSubmit()
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    send(async () => {
+    submit(async () => {
       if (name !== account.name) await renameAccount(account.id, name)
       // Left alone, the balance is not sent, so it can't undo a transaction added in another tab.
       if (balance !== oldBalance) await updateBalance(account.id, balance)
+      onClose()
     })
   }
 
   function handleDelete() {
     if (!window.confirm(`Delete "${account.name}"? This can't be undone.`)) return
-    send(() => deleteAccount(account.id))
+    submit(async () => {
+      await deleteAccount(account.id)
+      onClose()
+    })
   }
 
   return (

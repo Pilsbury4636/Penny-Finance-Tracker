@@ -63,12 +63,12 @@ public class AccountService {
         return account.getOpeningBalance().add(transactions.sumForAccount(accountId));
     }
 
-    /** The current balance of each of the user's accounts, by account id. */
+    /** The current balance of each of these accounts, by account id. They must all be this user's. */
     @Transactional(readOnly = true)
-    public Map<Long, BigDecimal> currentBalances(Long userId) {
+    public Map<Long, BigDecimal> currentBalances(Long userId, List<Account> usersAccounts) {
         Map<Long, BigDecimal> totals = transactions.sumPerAccount(userId).stream()
                 .collect(Collectors.toMap(AccountTotal::accountId, AccountTotal::total));
-        return accounts.findByUserIdOrderByNameAsc(userId).stream()
+        return usersAccounts.stream()
                 .collect(Collectors.toMap(Account::getId, account ->
                         account.getOpeningBalance().add(totals.getOrDefault(account.getId(), BigDecimal.ZERO))));
     }
@@ -96,7 +96,7 @@ public class AccountService {
     @Transactional
     public void delete(Long accountId, Long userId) {
         Account account = get(accountId, userId);
-        if (transactions.existsByAccountId(accountId)) {
+        if (transactions.existsByAccountIdOrToAccountId(accountId, accountId)) {
             throw new ConflictException("Account has transactions");
         }
         accounts.delete(account);

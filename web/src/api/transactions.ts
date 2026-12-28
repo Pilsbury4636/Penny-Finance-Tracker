@@ -1,12 +1,14 @@
 import { request } from './client.ts'
 
 /** The same names as the TransactionType enum in the Java code. */
-export type TransactionType = 'INCOME' | 'EXPENSE'
+export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER'
 
 /** Matches TransactionResponse in the Java code. */
 export type Transaction = {
   id: number
   accountId: number
+  /** Where the money of a transfer arrives. Null for income and expenses. */
+  toAccountId: number | null
   categoryId: number | null
   type: TransactionType
   amount: number
@@ -24,6 +26,7 @@ export type TransactionPage = {
 /** What the form sends. Matches CreateTransactionRequest in the Java code, which allows no category. */
 export type NewTransaction = {
   accountId: number
+  toAccountId: number | null
   categoryId: number | null
   type: TransactionType
   amount: string
@@ -41,9 +44,9 @@ export type CategorySpending = {
   total: number
 }
 
-/** Returns up to 100 of the accounts transactions, latest first */
-export function listTransactions(accountId: number) : Promise<TransactionPage> {
-  return request<TransactionPage>('GET', `/transactions?accountId=${accountId}&size=100&sort=id,desc`)
+/** Returns 100 of the account's transactions, latest first. Page 0 is the latest 100, page 1 the 100 before those. */
+export function listTransactions(accountId: number, page: number): Promise<TransactionPage> {
+  return request<TransactionPage>('GET', `/transactions?accountId=${accountId}&page=${page}&size=100&sort=id,desc`)
 }
 
 /**  Creates a new transaction */

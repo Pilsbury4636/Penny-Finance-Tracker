@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { addMonths, fitsMoney, formatDay, formatMoney, formatPercent } from '../src/format.ts'
+import { test } from 'vitest'
+import { addMonths, fitsMoney, formatDay, formatMoney, formatPercent, sumMoney } from '../src/format.ts'
 
 test('an amount can have at most 2 decimals', () => {
   for (const text of ['', '-', '12', '12.', '.5', '12.34', '-12.34']) assert.equal(fitsMoney(text), true, text)
@@ -10,6 +10,11 @@ test('an amount can have at most 2 decimals', () => {
 test('amounts are shown with a dollar sign', () => {
   assert.match(formatMoney(12.5), /\$/)
   assert.doesNotMatch(formatMoney(0.3 - (0.1 + 0.2)), /-/)
+})
+
+test('accounts that cancel out add up to exactly zero', () => {
+  assert.ok(sumMoney([-0.1, -0.2, 0.3]) === 0)
+  assert.equal(sumMoney([2043.83, -431.2, 0.1, 0.2]), 1612.93)
 })
 
 test('months roll over into the next and previous year', () => {

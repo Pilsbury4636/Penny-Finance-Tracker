@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMe, logout, type User } from './api/auth'
 import { ApiError } from './api/client'
+import { DemoButton } from './DemoButton'
 import { Link } from './Link'
 import { PageHeading } from './PageHeading'
 import { AccountsPage } from './pages/AccountsPage'
@@ -47,8 +48,23 @@ export default function App() {
       .finally(() => setChecking(false))
   }, [])
 
+  function handleLoggedIn(user: User) {
+    setError(null)
+    setUser(user)
+  }
+
+  function handleLoginFailed() {
+    setError("Your account was created, but we couldn't log you in. Log in below.")
+    setPage('login')
+  }
+
   async function handleLogout() {
-    await logout()
+    try {
+      await logout()
+    } catch {
+      window.alert("You are still logged in, because the server didn't answer. Try logging out again.")
+      return
+    }
     setUser(null)
     // The next person to log in here should not land on this person's account.
     navigate('/')
@@ -65,11 +81,16 @@ export default function App() {
           <p className="headline">Penny</p>
           <p className="hint">See all your accounts and where your money goes.</p>
         </div>
+        <DemoButton onLoggedIn={handleLoggedIn} />
         {error && <p className="error" role="alert">{error}</p>}
         {page === 'login' ? (
-          <LoginPage onLoggedIn={setUser} onShowRegister={() => setPage('register')} />
+          <LoginPage onLoggedIn={handleLoggedIn} onShowRegister={() => { setError(null); setPage('register') }} />
         ) : (
-          <RegisterPage onLoggedIn={setUser} onShowLogin={() => setPage('login')} />
+          <RegisterPage
+            onLoggedIn={handleLoggedIn}
+            onLoginFailed={handleLoginFailed}
+            onShowLogin={() => setPage('login')}
+          />
         )}
       </div>
     )

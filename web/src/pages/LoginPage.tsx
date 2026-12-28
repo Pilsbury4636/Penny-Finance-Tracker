@@ -1,8 +1,8 @@
 import { type SubmitEvent, useState } from 'react'
 import { login, type User } from '../api/auth'
-import { ApiError } from '../api/client'
 import { Field } from '../Field'
 import { PageHeading } from '../PageHeading'
+import { useSubmit } from '../useSubmit'
 
 type LoginPageProps = {
   onLoggedIn: (user: User) => void
@@ -12,19 +12,13 @@ type LoginPageProps = {
 export function LoginPage({ onLoggedIn, onShowRegister }: LoginPageProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [sending, setSending] = useState(false)
+  const { error, sending, submit } = useSubmit()
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault() // stops the browser from reloading the page
-    setError(null)
-    setSending(true)
-    try {
+    submit(async () => {
       onLoggedIn(await login(username, password))
-    } catch (problem) {
-      setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
-      setSending(false)
-    }
+    })
   }
 
   return (

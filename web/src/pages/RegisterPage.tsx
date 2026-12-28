@@ -1,40 +1,33 @@
 import { type SubmitEvent, useState } from 'react'
 import { Field } from '../Field'
 import { PageHeading } from '../PageHeading'
+import { useSubmit } from '../useSubmit'
 import { login, register, type User } from '../api/auth'
-import { ApiError } from '../api/client'
 
 type RegisterPageProps = {
   onLoggedIn: (user: User) => void
+  /** Called when the account was created, but logging in to it failed. */
+  onLoginFailed: () => void
   onShowLogin: () => void
 }
 
-export function RegisterPage({ onLoggedIn, onShowLogin }: RegisterPageProps) {
+export function RegisterPage({ onLoggedIn, onLoginFailed, onShowLogin }: RegisterPageProps) {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [sending, setSending] = useState(false)
+  const { error, fieldErrors, sending, submit } = useSubmit()
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Register and catch any errors when registering
-    setError(null)
-    setFieldErrors({})
-    setSending(true)
-    
-    try {
+    submit(async () => {
       await register(username, email, password)
-      onLoggedIn(await login(username, password))
-    } catch (problem) {
-      if (problem instanceof ApiError && Object.keys(problem.fields).length > 0) {
-        setFieldErrors(problem.fields)
-      } else {
-        setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
+      // From here on the account exists, so trying the whole form again would only say the name is taken.
+      try {
+        onLoggedIn(await login(username, password))
+      } catch {
+        onLoginFailed()
       }
-      setSending(false)
-    }
+    })
   }
 
   return (

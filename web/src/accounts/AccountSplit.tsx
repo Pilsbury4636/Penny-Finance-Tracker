@@ -1,14 +1,14 @@
 import type { Account } from '../api/accounts'
-import { formatMoney } from '../format'
+import { formatMoney, sumMoney } from '../format'
 
 /** The total, then a strip with one block for each account. What is owed has its own bar on the same scale. */
 export function AccountSplit({ accounts }: { accounts: Account[] }) {
   const withMoney = accounts
     .filter((account) => account.currentBalance > 0)
     .sort((a, b) => b.currentBalance - a.currentBalance)
-  const have = withMoney.reduce((sum, account) => sum + account.currentBalance, 0)
-  const total = accounts.reduce((sum, account) => sum + account.currentBalance, 0)
-  const owed = have - total
+  const have = sumMoney(withMoney.map((account) => account.currentBalance))
+  const total = sumMoney(accounts.map((account) => account.currentBalance))
+  const owed = sumMoney([have, -total])
   // The longer of the two is full width.
   const scale = Math.max(have, owed)
 
@@ -29,8 +29,7 @@ export function AccountSplit({ accounts }: { accounts: Account[] }) {
           ))}
         </div>
       )}
-      {/* Under half a cent is only a leftover from adding decimals. */}
-      {owed > 0.005 && (
+      {owed > 0 && (
         <div className="owed">
           <span style={{ width: `${(owed / scale) * 100}%` }} />
           <p>{formatMoney(owed)} owed</p>

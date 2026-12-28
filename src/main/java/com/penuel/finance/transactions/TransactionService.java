@@ -34,11 +34,32 @@ public class TransactionService {
     }
 
     @Transactional
-    public Transaction create(Long userId, Long accountId, Long categoryId, TransactionType type, BigDecimal amount, LocalDate date, String description) {
+    public Transaction create(Long userId, Long accountId, Long toAccountId, Long categoryId, TransactionType type, BigDecimal amount, LocalDate date, String description) {
         Account account = accountService.get(accountId, userId);
         validate(type, amount, date);
+        Account toAccount = resolveToAccount(type, accountId, toAccountId, categoryId, userId);
         Category category = resolveCategory(categoryId, userId);
-        return transactions.save(new Transaction(account, category, type, amount, date, cleanDescription(description)));
+        return transactions.save(new Transaction(account, toAccount, category, type, amount, date, cleanDescription(description)));
+    }
+
+    /** Finds the account a transfer goes to. Null for income and expenses, which stay in one account. */
+    private Account resolveToAccount(TransactionType type, Long accountId, Long toAccountId, Long categoryId, Long userId) {
+        if (type != TransactionType.TRANSFER) {
+            if (toAccountId != null) {
+                throw new IllegalArgumentException("Only a transfer can go to another account");
+            }
+            return null;
+        }
+        if (toAccountId == null) {
+            throw new IllegalArgumentException("Choose the account the money goes to");
+        }
+        if (toAccountId.equals(accountId)) {
+            throw new IllegalArgumentException("A transfer needs two different accounts");
+        }
+        if (categoryId != null) {
+            throw new IllegalArgumentException("A transfer can't have a category");
+        }
+        return accountService.get(toAccountId, userId);
     }
 
     private Category resolveCategory(Long categoryId, Long userId) {
@@ -81,7 +102,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public Page<Transaction> listForAccount(Long accountId, Long userId, Pageable pageable) {
         accountService.get(accountId, userId);
-        return transactions.findByAccountIdOrderByDateDesc(accountId, pageable);
+        return transactions.findByAccountIdOrToAccountIdOrderByDateDesc(accountId, accountId, pageable);
 
     }
 
@@ -91,16 +112,19 @@ public class TransactionService {
             throw new IllegalArgumentException("Invalid date range");
         }
         accountService.get(accountId, userId);
-        return transactions.findByAccountIdAndDateBetweenOrderByDateDesc(accountId, from, to);
+        return transactions.findForAccountBetween(accountId, from, to);
     }
 
     @Transactional
-    public Transaction update(Long transactionId, Long userId, Long categoryId, TransactionType type,
+    public Transaction update(Long transactionId, Long userId, Long toAccountId, Long categoryId, TransactionType type,
             BigDecimal amount, LocalDate date, String description) {
         Transaction transaction = get(transactionId, userId);
         validate(type, amount, date);
 
-        transaction.setCategory(resolveCategory(categoryId, userId));
+        Account toAccount = resolveToAccount(type, transaction.getAccount().getId(), toAccountId, categoryId, userId);
+        Category category = resolveCategory(categoryId, userId);
+        transaction.setToAccount(toAccount);
+        transaction.setCategory(category);
         transaction.setTransactionType(type);
         transaction.setAmount(amount);
         transaction.setDate(date);

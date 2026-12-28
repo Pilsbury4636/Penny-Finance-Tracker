@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test } from 'node:test'
+import { beforeEach, test } from 'vitest'
 import { createAccount, deleteAccount, getAccount, renameAccount, updateBalance } from '../src/api/accounts.ts'
 import { createCategory, deleteCategory, listCategories, renameCategory } from '../src/api/categories.ts'
 import { getMe, login, logout, register } from '../src/api/auth.ts'
@@ -40,7 +40,7 @@ test('sends the header the login cookie needs, and returns the reply', async () 
 
 test('sends each form as the API expects it', async () => {
   replyWith(201, {})
-  const transaction = { accountId: 4, categoryId: null, type: 'EXPENSE', amount: '42.50', date: '2026-12-26', description: '' } as const
+  const transaction = { accountId: 4, toAccountId: null, categoryId: null, type: 'EXPENSE', amount: '42.50', date: '2026-12-26', description: '' } as const
 
   await register('penny', 'penny@example.com', 'test-password-123')
   await createAccount('Cash', 'CASH', '10.5')
@@ -61,16 +61,16 @@ test('puts the account id and the month in the address', async () => {
   replyWith(200, {})
 
   await getAccount(4)
-  await listTransactions(4)
+  await listTransactions(4, 2)
   await getSpending('2026-12')
 
   assert.equal(sent[0].url, '/api/accounts/4')
-  assert.match(sent[1].url, /^\/api\/transactions\?accountId=4&/)
+  assert.match(sent[1].url, /^\/api\/transactions\?accountId=4&page=2&/)
   assert.equal(sent[2].url, '/api/transactions/spending?month=2026-12')
 })
 
 test('edits and deletes the right transaction', async () => {
-  const changes = { categoryId: 5, type: 'INCOME', amount: '9.99', date: '2026-12-26', description: 'refund' } as const
+  const changes = { toAccountId: null, categoryId: 5, type: 'INCOME', amount: '9.99', date: '2026-12-26', description: 'refund' } as const
 
   replyWith(200, {})
   await updateTransaction(7, changes)

@@ -46,6 +46,13 @@ public class UserService {
         return users.save(new User(normalizedUsername, normalizedEmail, passwordEncoder.encode(password)));
     }
 
+    /** Creates a user for one visitor of the demo. Its password was thrown away, so it can't log in again. */
+    @Transactional
+    public User createDemoUser() {
+        String username = "demo-" + UUID.randomUUID().toString().substring(0, 8);
+        return users.save(User.demo(username, username + "@example.invalid", unknownUserHash));
+    }
+
     @Transactional(readOnly = true)
     public User getById(Long id) {
         return users.findById(id)

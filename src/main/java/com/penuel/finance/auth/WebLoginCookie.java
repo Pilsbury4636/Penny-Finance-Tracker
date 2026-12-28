@@ -31,7 +31,8 @@ public class WebLoginCookie implements BearerTokenResolver {
 
     /** An old cookie must not stop someone from logging in again, so these ignore it. */
     static final RequestMatcher PUBLIC_ENDPOINTS = new OrRequestMatcher(
-            publicPost("/api/users"), publicPost("/api/auth/login"), publicPost("/api/auth/web-login"));
+            publicPost("/api/users"), publicPost("/api/auth/login"), publicPost("/api/auth/web-login"),
+            publicPost("/api/auth/demo"));
 
     private final BearerTokenResolver authorizationHeader = new DefaultBearerTokenResolver();
 

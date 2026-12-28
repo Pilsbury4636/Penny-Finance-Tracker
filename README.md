@@ -1,7 +1,12 @@
 # Penny
 
-A personal finance app: accounts, categories and transactions. The API is Java with Spring Boot and
+[![Tests](https://github.com/Pilsbury4636/finance/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Pilsbury4636/finance/actions/workflows/tests.yml)
+
+A personal finance app: accounts, categories, transactions and transfers. The API is Java with Spring Boot and
 PostgreSQL. The website, in `web/`, is React with TypeScript.
+
+**Try the demo** on the login page gives each visitor their own user with sample data. It lasts as long as a login,
+and the next demo that starts deletes the ones that have ended.
 
 ## First time
 
@@ -45,6 +50,8 @@ npm.cmd test
 npm.cmd run lint
 npm.cmd run build
 ```
+
+GitHub runs all of these on every push. See `.github/workflows/tests.yml`.
 
 ## Change the database
 

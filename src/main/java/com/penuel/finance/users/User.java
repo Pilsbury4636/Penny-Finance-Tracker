@@ -41,6 +41,10 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
+    /** True for a user made by the demo button, who is deleted once their login has ended. */
+    @Column(nullable = false, updatable = false)
+    private boolean demo;
+
     protected User() {
     }
 
@@ -48,6 +52,12 @@ public class User {
         this.username = normalizeUsername(username);
         this.email = normalizeEmail(email);
         this.passwordHash = passwordHash;
+    }
+
+    static User demo(String username, String email, String passwordHash) {
+        User user = new User(username, email, passwordHash);
+        user.demo = true;
+        return user;
     }
 
     /** Trims and lowercases a username; returns null for null. */

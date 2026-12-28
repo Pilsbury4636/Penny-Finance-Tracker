@@ -1,7 +1,7 @@
 import { type SubmitEvent, useState } from 'react'
 import { createAccount, type AccountType } from '../api/accounts'
-import { ApiError } from '../api/client'
 import { Field } from '../Field'
+import { useSubmit } from '../useSubmit'
 import { accountTypeNames } from '../format'
 
 type AddAccountFormProps = {
@@ -13,27 +13,14 @@ export function AddAccountForm({ onAdded, onCancel }: AddAccountFormProps) {
   const [name, setName] = useState('')
   const [type, setType] = useState<AccountType>('CHECKING')
   const [openingBalance, setOpeningBalance] = useState('0')
-  const [error, setError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [sending, setSending] = useState(false)
+  const { error, fieldErrors, sending, submit } = useSubmit()
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(null)
-    setFieldErrors({})
-    setSending(true)
-
-    try {
+    submit(async () => {
       await createAccount(name, type, openingBalance)
       onAdded()
-    } catch (problem) {
-      if (problem instanceof ApiError && Object.keys(problem.fields).length > 0) {
-        setFieldErrors(problem.fields)
-      } else {
-        setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
-      }
-      setSending(false)
-    }
+    })
   }
 
   return (

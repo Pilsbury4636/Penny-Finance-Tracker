@@ -19,6 +19,11 @@ export function formatMoney(amount: number): string {
   return money.format(amount)
 }
 
+/** Adds up amounts. Rounded, because 0.3 - 0.1 - 0.2 is otherwise a hair below zero. */
+export function sumMoney(amounts: number[]): number {
+  return Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 10_000) / 10_000
+}
+
 /** True while the text could be an amount with at most 2 decimals. Empty text and a minus sign are fine. */
 export function fitsMoney(text: string): boolean {
   return /^-?\d*\.?\d{0,2}$/.test(text)

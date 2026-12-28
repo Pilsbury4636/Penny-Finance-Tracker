@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 
 public record CreateTransactionRequest(
     @NotNull Long accountId, 
+    Long toAccountId,
     Long categoryId,
     @NotNull TransactionType type,
     @NotNull LocalDate date,

@@ -107,7 +107,7 @@ class CategoryServiceTest extends ServiceTest {
     void deleteRefusesCategoryUsedByTransactions() {
         Long id = categoryService.create(owner, "Food").getId();
         Long accountId = accountService.create(owner, "Checking", AccountType.CHECKING, null).getId();
-        transactionService.create(owner, accountId, id, TransactionType.EXPENSE, BigDecimal.TEN,
+        transactionService.create(owner, accountId, null, id, TransactionType.EXPENSE, BigDecimal.TEN,
                 LocalDate.of(2026, 12, 1), null);
 
         assertThatThrownBy(() -> categoryService.delete(id, owner)).isInstanceOf(ConflictException.class);

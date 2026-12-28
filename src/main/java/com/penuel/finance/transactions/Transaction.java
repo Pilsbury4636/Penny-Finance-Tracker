@@ -35,6 +35,11 @@ public class Transaction {
     @JoinColumn(name = "account_id", nullable = false)
     private Account account;
 
+    /** Where the money of a transfer arrives. Null for income and expenses. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "to_account_id")
+    private Account toAccount;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
@@ -65,8 +70,9 @@ public class Transaction {
         // Default constructor for JPA
     }
 
-    public Transaction(Account account, Category category, TransactionType transactionType, BigDecimal amount, LocalDate date, String description) {
+    public Transaction(Account account, Account toAccount, Category category, TransactionType transactionType, BigDecimal amount, LocalDate date, String description) {
         this.account = account;
+        this.toAccount = toAccount;
         this.category = category;
         this.transactionType = transactionType;
         this.amount = amount;
@@ -80,6 +86,14 @@ public class Transaction {
 
     public Account getAccount() {
         return account;
+    }
+
+    public Account getToAccount() {
+        return toAccount;
+    }
+
+    public void setToAccount(Account toAccount) {
+        this.toAccount = toAccount;
     }
 
     public Category getCategory() {

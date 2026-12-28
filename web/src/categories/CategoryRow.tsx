@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteCategory, type Category } from '../api/categories'
-import { ApiError } from '../api/client'
+import { useSubmit } from '../useSubmit'
 import { CategoryForm } from './CategoryForm'
 
 type CategoryRowProps = {
@@ -10,33 +10,27 @@ type CategoryRowProps = {
 
 /** One line in the list. It turns into a form while it is being renamed. */
 export function CategoryRow({ category, onChanged }: CategoryRowProps) {
-  const [editing, setEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // 'closed' means the form was just closed: the focus then goes back to the button that opened it.
+  const [form, setForm] = useState<'untouched' | 'open' | 'closed'>('untouched')
+  const { error, sending: deleting, submit } = useSubmit()
 
   function handleSaved() {
-    setEditing(false)
+    setForm('closed')
     onChanged()
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!window.confirm(`Delete "${category.name}"? This can't be undone.`)) return
-    setError(null)
-    setDeleting(true)
-
-    try {
+    submit(async () => {
       await deleteCategory(category.id)
       onChanged()
-    } catch (problem) {
-      setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
-      setDeleting(false)
-    }
+    })
   }
 
-  if (editing) {
+  if (form === 'open') {
     return (
       <li className="row-form">
-        <CategoryForm category={category} onSaved={handleSaved} onCancel={() => setEditing(false)} />
+        <CategoryForm category={category} onSaved={handleSaved} onCancel={() => setForm('closed')} />
       </li>
     )
   }
@@ -48,7 +42,13 @@ export function CategoryRow({ category, onChanged }: CategoryRowProps) {
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="row-end row-actions">
-        <button type="button" className="link" aria-label={`Rename ${category.name}`} onClick={() => setEditing(true)}>
+        <button
+            type="button"
+            className="link"
+            aria-label={`Rename ${category.name}`}
+            autoFocus={form === 'closed'}
+            onClick={() => setForm('open')}
+          >
           Rename
         </button>
         <button

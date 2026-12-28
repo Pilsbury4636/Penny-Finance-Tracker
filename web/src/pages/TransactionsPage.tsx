@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AddPanel } from '../AddPanel'
-import { getAccount, type Account } from '../api/accounts'
+import { getAccount, listAccounts, type Account } from '../api/accounts'
 import { listCategories, type Category } from '../api/categories'
-import { listTransactions, type TransactionPage } from '../api/transactions'
+import { listTransactions, type Transaction } from '../api/transactions'
 import { formatDay, formatMoney } from '../format'
 import { Link } from '../Link'
 import { PageHeading } from '../PageHeading'
@@ -14,25 +14,45 @@ type TransactionsPageProps = {
 }
 
 export function TransactionsPage({ accountId }: TransactionsPageProps) {
-  const [result, setResult] = useState<TransactionPage | null>(null)
+  const [transactions, setTransactions] = useState<Transaction[] | null>(null)
+  const [total, setTotal] = useState(0)
+  // "Show older" adds 1, which loads another 100.
+  const [pages, setPages] = useState(1)
   const [account, setAccount] = useState<Account | null>(null)
+  const [accounts, setAccounts] = useState<Account[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
   // Adding 1 makes the effect below run again, which reloads everything on the page.
   const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
-    listTransactions(accountId).then(setResult).catch((problem) => setError(problem.message))
-    
+    // Set to false when newer requests replace these, so a slow old reply can't undo a newer one.
+    let current = true
+    Promise.all(Array.from({ length: pages }, (_, page) => listTransactions(accountId, page)))
+      .then((replies) => {
+        if (!current) return
+        setTransactions(replies.flatMap((reply) => reply.content))
+        setTotal(replies[0].page.totalElements)
+      })
+      .catch((problem) => setError(problem.message))
+
     getAccount(accountId).then(setAccount)
     .catch((problem) => setError(problem.message))
 
+    listAccounts().then(setAccounts).catch((problem) => setError(problem.message))
     listCategories().then(setCategories).catch((problem) => setError(problem.message))
-  }, [accountId, reloads])
+
+    return () => { current = false }
+  }, [accountId, pages, reloads])
 
   function handleChanged() {
     setError(null)
     setReloads((count) => count + 1)
+  }
+
+  function showOlder() {
+    setError(null)
+    setPages((count) => count + 1)
   }
 
   if (account === null) {
@@ -45,7 +65,7 @@ export function TransactionsPage({ accountId }: TransactionsPageProps) {
   }
 
   // The API sends the latest first, so the days are in that order too.
-  const days = [...new Set(result?.content.map((transaction) => transaction.date))]
+  const days = [...new Set(transactions?.map((transaction) => transaction.date))]
 
   return (
     <main>
@@ -59,6 +79,7 @@ export function TransactionsPage({ accountId }: TransactionsPageProps) {
           {(close) => (
             <TransactionForm
               accountId={accountId}
+              accounts={accounts}
               categories={categories}
               onSaved={() => { close(); handleChanged() }}
               onCancel={close}
@@ -66,11 +87,10 @@ export function TransactionsPage({ accountId }: TransactionsPageProps) {
           )}
         </AddPanel>
         <div>
-          {error ? (
-            <p className="error" role="alert">{error}</p>
-          ) : result === null ? (
-            <p className="hint">Loading…</p>
-          ) : result.content.length === 0 ? (
+          {error && <p className="error" role="alert">{error}</p>}
+          {transactions === null ? (
+            !error && <p className="hint">Loading…</p>
+          ) : transactions.length === 0 ? (
             <p className="hint">No transactions yet. Add your first one, such as today's lunch.</p>
           ) : (
             <>
@@ -78,10 +98,12 @@ export function TransactionsPage({ accountId }: TransactionsPageProps) {
                 <section key={day}>
                   <h2 className="day">{formatDay(day)}</h2>
                   <ul className="list">
-                    {result.content.filter((transaction) => transaction.date === day).map((transaction) => (
+                    {transactions.filter((transaction) => transaction.date === day).map((transaction) => (
                       <TransactionRow
                         key={transaction.id}
                         transaction={transaction}
+                        accountId={accountId}
+                        accounts={accounts}
                         categories={categories}
                         onChanged={handleChanged}
                       />
@@ -89,9 +111,10 @@ export function TransactionsPage({ accountId }: TransactionsPageProps) {
                   </ul>
                 </section>
               ))}
-              {result.page.totalElements > result.content.length && (
+              {total > transactions.length && (
                 <p className="hint list-note">
-                  Showing the latest {result.content.length} of {result.page.totalElements}
+                  Showing the latest {transactions.length} of {total}{' '}
+                  <button type="button" className="link" onClick={showOlder}>Show older</button>
                 </p>
               )}
             </>

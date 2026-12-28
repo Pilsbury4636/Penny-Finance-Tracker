@@ -36,7 +36,7 @@ public class TransactionController {
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionResponse create(@CurrentUserId Long userId, @Valid @RequestBody CreateTransactionRequest request) {
         Transaction transaction = transactionService.create(
-        userId, request.accountId(), request.categoryId(),
+        userId, request.accountId(), request.toAccountId(), request.categoryId(),
         request.type(), request.amount(), request.date(), request.description());
 
         return TransactionResponse.from(transaction);
@@ -51,7 +51,7 @@ public class TransactionController {
     public TransactionResponse update(@CurrentUserId Long userId, @PathVariable Long id,
             @Valid @RequestBody UpdateTransactionRequest request) {
         Transaction transaction = transactionService.update(
-                id, userId, request.categoryId(),
+                id, userId, request.toAccountId(), request.categoryId(),
                 request.type(), request.amount(), request.date(), request.description());
 
         return TransactionResponse.from(transaction);

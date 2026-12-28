@@ -40,8 +40,9 @@ public class AccountController {
 
     @GetMapping
     public List<AccountResponse> list(@CurrentUserId Long userId) {
-        Map<Long, BigDecimal> balances = accountService.currentBalances(userId);
-        return accountService.getByUserId(userId)
+        List<Account> accounts = accountService.getByUserId(userId);
+        Map<Long, BigDecimal> balances = accountService.currentBalances(userId, accounts);
+        return accounts
             .stream()
             .map(account -> AccountResponse.from(account, balances.get(account.getId())))
             .toList();

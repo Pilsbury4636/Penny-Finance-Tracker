@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import com.penuel.finance.WebTestConfig;
 import com.penuel.finance.common.InvalidCredentialsException;
 import com.penuel.finance.common.TooManyAttemptsException;
+import com.penuel.finance.demo.DemoService;
 import com.penuel.finance.users.User;
 import com.penuel.finance.users.UserService;
 
@@ -55,6 +56,8 @@ class AuthControllerTest {
     private TokenService tokenService;
     @MockitoBean
     private LoginAttemptService loginAttempts;
+    @MockitoBean
+    private DemoService demoService;
 
     private ResultActions login(String body) throws Exception {
         return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body));
@@ -170,5 +173,30 @@ class AuthControllerTest {
         mvc.perform(post("/api/auth/logout")
                         .with(jwt().jwt(token -> token.subject("7").jti(UUID.randomUUID().toString()))))
                 .andExpect(cookie().maxAge("finance_login", 0));
+    }
+
+    @Test
+    void demoLogsInWithTheCookieAndNeedsTheCustomHeader() throws Exception {
+        User user = new User("demo-1", "demo-1@example.invalid", "test-hash");
+        when(demoService.start()).thenReturn(
+                new DemoService.Demo(user, new LoginResponse("signed-token", Instant.now().plusSeconds(3600))));
+
+        mvc.perform(post("/api/auth/demo")).andExpect(status().is4xxClientError());
+        verifyNoInteractions(demoService);
+
+        mvc.perform(post("/api/auth/demo").header("X-Requested-With", "finance-web"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("demo-1"))
+                .andExpect(content().string(not(containsString("signed-token"))))
+                .andExpect(cookie().value("finance_login", "signed-token"));
+    }
+
+    @Test
+    void tooManyDemosIs429AndCreatesNone() throws Exception {
+        doThrow(new TooManyAttemptsException("Too many", Duration.ofMinutes(5))).when(loginAttempts).startSignUp(any());
+
+        mvc.perform(post("/api/auth/demo").header("X-Requested-With", "finance-web"))
+                .andExpect(status().isTooManyRequests());
+        verifyNoInteractions(demoService);
     }
 }

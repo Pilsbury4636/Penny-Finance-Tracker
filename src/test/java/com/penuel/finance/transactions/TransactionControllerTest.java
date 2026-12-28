@@ -42,6 +42,7 @@ class TransactionControllerTest {
 
     private static final Long USER_ID = 7L;
     private static final Long ACCOUNT_ID = 42L;
+    private static final Long TO_ACCOUNT_ID = 43L;
     private static final Long CATEGORY_ID = 5L;
     private static final Long TRANSACTION_ID = 99L;
     private static final BigDecimal AMOUNT = new BigDecimal("50.25");
@@ -55,9 +56,11 @@ class TransactionControllerTest {
     private static Transaction lunch() {
         User user = new User("penny", "penny@example.com", "test-hash");
         Account account = new Account(user, "Checking", AccountType.CHECKING, null);
+        Account toAccount = new Account(user, "Card", AccountType.CREDIT_CARD, null);
         Category category = new Category(user, "Food");
-        Transaction transaction = new Transaction(account, category, TransactionType.EXPENSE, AMOUNT, DATE, "lunch");
+        Transaction transaction = new Transaction(account, toAccount, category, TransactionType.EXPENSE, AMOUNT, DATE, "lunch");
         ReflectionTestUtils.setField(account, "id", ACCOUNT_ID);
+        ReflectionTestUtils.setField(toAccount, "id", TO_ACCOUNT_ID);
         ReflectionTestUtils.setField(category, "id", CATEGORY_ID);
         ReflectionTestUtils.setField(transaction, "id", TRANSACTION_ID);
         return transaction;
@@ -65,16 +68,17 @@ class TransactionControllerTest {
 
     @Test
     void createPassesEveryFieldAndReturns201() throws Exception {
-        when(transactionService.create(USER_ID, ACCOUNT_ID, CATEGORY_ID, TransactionType.EXPENSE, AMOUNT, DATE, "lunch"))
+        when(transactionService.create(USER_ID, ACCOUNT_ID, TO_ACCOUNT_ID, CATEGORY_ID, TransactionType.EXPENSE, AMOUNT, DATE, "lunch"))
                 .thenReturn(lunch());
 
         mvc.perform(post("/api/transactions").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"accountId": 42, "categoryId": 5, "type": "EXPENSE",
+                                {"accountId": 42, "toAccountId": 43, "categoryId": 5, "type": "EXPENSE",
                                  "amount": 50.25, "date": "2026-12-01", "description": "lunch"}"""))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(99))
                 .andExpect(jsonPath("$.accountId").value(42))
+                .andExpect(jsonPath("$.toAccountId").value(43))
                 .andExpect(jsonPath("$.categoryId").value(5))
                 .andExpect(jsonPath("$.type").value("EXPENSE"))
                 .andExpect(jsonPath("$.amount").value(50.25))
@@ -128,12 +132,12 @@ class TransactionControllerTest {
 
     @Test
     void updatePassesEveryFieldAndReturns200() throws Exception {
-        when(transactionService.update(TRANSACTION_ID, USER_ID, CATEGORY_ID, TransactionType.EXPENSE, AMOUNT, DATE, "lunch"))
+        when(transactionService.update(TRANSACTION_ID, USER_ID, TO_ACCOUNT_ID, CATEGORY_ID, TransactionType.EXPENSE, AMOUNT, DATE, "lunch"))
                 .thenReturn(lunch());
 
         mvc.perform(put("/api/transactions/99").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"categoryId": 5, "type": "EXPENSE", "amount": 50.25,
+                                {"toAccountId": 43, "categoryId": 5, "type": "EXPENSE", "amount": 50.25,
                                  "date": "2026-12-01", "description": "lunch"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(99));

@@ -1,54 +1,59 @@
 import { useState } from 'react'
+import type { Account } from '../api/accounts'
 import type { Category } from '../api/categories'
-import { ApiError } from '../api/client'
 import { deleteTransaction, type Transaction } from '../api/transactions'
 import { formatMoney } from '../format'
+import { useSubmit } from '../useSubmit'
 import { TransactionForm } from './TransactionForm'
 
 type TransactionRowProps = {
   transaction: Transaction
+  /** The account whose list this row is in. A transfer is in two lists. */
+  accountId: number
+  accounts: Account[]
   categories: Category[]
   onChanged: () => void
 }
 
 /** One line in the list. It turns into a form while it is being edited. */
-export function TransactionRow({ transaction, categories, onChanged }: TransactionRowProps) {
-  const [editing, setEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+export function TransactionRow({ transaction, accountId, accounts, categories, onChanged }: TransactionRowProps) {
+  // 'closed' means the form was just closed: the focus then goes back to the button that opened it.
+  const [form, setForm] = useState<'untouched' | 'open' | 'closed'>('untouched')
+  const { error, sending: deleting, submit } = useSubmit()
 
-  const income = transaction.type === 'INCOME'
-  const title = transaction.description ?? (income ? 'Income' : 'Expense')
-  const category = categories.find((category) => category.id === transaction.categoryId)
+  const transfer = transaction.type === 'TRANSFER'
+  const incoming = transaction.type === 'INCOME' || transaction.toAccountId === accountId
+  const otherId = incoming ? transaction.accountId : transaction.toAccountId
+  const other = accounts.find((account) => account.id === otherId)?.name ?? 'another account'
+  const kind = transfer ? `Transfer ${incoming ? 'from' : 'to'} ${other}` : incoming ? 'Income' : 'Expense'
+  const title = transaction.description ?? kind
+  const category = categories.find((category) => category.id === transaction.categoryId)?.name
+  // A transfer without a description already says this in its title.
+  const detail = transfer && transaction.description ? kind : category
 
   function handleSaved() {
-    setEditing(false)
+    setForm('closed')
     onChanged()
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!window.confirm(`Delete "${title}"? This can't be undone.`)) return
-    setError(null)
-    setDeleting(true)
-
-    try {
+    submit(async () => {
       await deleteTransaction(transaction.id)
       onChanged()
-    } catch (problem) {
-      setError(problem instanceof ApiError ? problem.message : 'Something went wrong. Try again.')
-      setDeleting(false)
-    }
+    })
   }
 
-  if (editing) {
+  if (form === 'open') {
     return (
       <li className="row-form">
         <TransactionForm
           accountId={transaction.accountId}
+          accounts={accounts}
           categories={categories}
           transaction={transaction}
           onSaved={handleSaved}
-          onCancel={() => setEditing(false)}
+          onCancel={() => setForm('closed')}
         />
       </li>
     )
@@ -58,15 +63,21 @@ export function TransactionRow({ transaction, categories, onChanged }: Transacti
     <li className="row">
       <div>
         <p className="row-title">{title}</p>
-        {category && <p className="hint">{category.name}</p>}
+        {detail && <p className="hint">{detail}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="row-end">
         <p className="amount">
-          {income ? `+${formatMoney(transaction.amount)}` : formatMoney(-transaction.amount)}
+          {incoming ? `+${formatMoney(transaction.amount)}` : formatMoney(-transaction.amount)}
         </p>
         <div className="row-actions">
-          <button type="button" className="link" aria-label={`Edit ${title}`} onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="link"
+            aria-label={`Edit ${title}`}
+            autoFocus={form === 'closed'}
+            onClick={() => setForm('open')}
+          >
             Edit
           </button>
           <button

@@ -80,8 +80,9 @@ class AccountControllerTest {
 
     @Test
     void listReturnsAccounts() throws Exception {
-        when(accountService.getByUserId(USER_ID)).thenReturn(List.of(checking()));
-        when(accountService.currentBalances(USER_ID)).thenReturn(Map.of(ACCOUNT_ID, new BigDecimal("250")));
+        List<Account> accounts = List.of(checking());
+        when(accountService.getByUserId(USER_ID)).thenReturn(accounts);
+        when(accountService.currentBalances(USER_ID, accounts)).thenReturn(Map.of(ACCOUNT_ID, new BigDecimal("250")));
 
         mvc.perform(get("/api/accounts").with(asUser(USER_ID)))
                 .andExpect(status().isOk())

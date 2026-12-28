@@ -11,14 +11,15 @@ type AccountRowProps = {
 
 /** One line in the list. It turns into a form while it is being edited. */
 export function AccountRow({ account, onChanged }: AccountRowProps) {
-  const [editing, setEditing] = useState(false)
+  // 'closed' means the form was just closed: the focus then goes back to the button that opened it.
+  const [form, setForm] = useState<'untouched' | 'open' | 'closed'>('untouched')
 
   function handleClose() {
-    setEditing(false)
+    setForm('closed')
     onChanged()
   }
 
-  if (editing) {
+  if (form === 'open') {
     return (
       <li className="row-form">
         <EditAccountForm account={account} onClose={handleClose} />
@@ -36,7 +37,13 @@ export function AccountRow({ account, onChanged }: AccountRowProps) {
       <div className="row-end">
         <p className="amount">{formatMoney(account.currentBalance)}</p>
         <div className="row-actions">
-          <button type="button" className="link" aria-label={`Edit ${account.name}`} onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="link"
+            aria-label={`Edit ${account.name}`}
+            autoFocus={form === 'closed'}
+            onClick={() => setForm('open')}
+          >
             Edit
           </button>
         </div>

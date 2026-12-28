@@ -18,6 +18,11 @@ export function login(username: string, password: string): Promise<User> {
   return request<User>('POST', '/auth/web-login', { username, password })
 }
 
+/** Logs in to a new demo user with sample data. */
+export function startDemo(): Promise<User> {
+  return request<User>('POST', '/auth/demo')
+}
+
 /** Creates an account, */
 export function register(username: string, email: string, password: string): Promise<User> {
   return request<User>('POST', '/users', { username, email, password })
