@@ -6,6 +6,7 @@ import { Link } from './Link'
 import { PageHeading } from './PageHeading'
 import { AccountsPage } from './pages/AccountsPage'
 import { CategoriesPage } from './pages/CategoriesPage'
+import { ImportPage } from './pages/ImportPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { SpendingPage } from './pages/SpendingPage'
@@ -17,6 +18,8 @@ function Screen({ path }: { path: string }) {
   const accountId = /^\/accounts\/(\d+)$/.exec(path)?.[1]
   // The key starts the page afresh for each account.
   if (accountId) return <TransactionsPage key={accountId} accountId={Number(accountId)} />
+  const importId = /^\/accounts\/(\d+)\/import$/.exec(path)?.[1]
+  if (importId) return <ImportPage key={importId} accountId={Number(importId)} />
   if (path === '/' || path === '/accounts') return <AccountsPage />
   if (path === '/categories') return <CategoriesPage />
   if (path === '/spending') return <SpendingPage />

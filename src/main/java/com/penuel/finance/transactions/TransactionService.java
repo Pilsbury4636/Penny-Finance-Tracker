@@ -42,6 +42,15 @@ public class TransactionService {
         return transactions.save(new Transaction(account, toAccount, category, type, amount, date, cleanDescription(description)));
     }
 
+    /** Saves all of them, or none if one is refused. */
+    @Transactional
+    public void createAll(Long userId, List<CreateTransactionRequest> requests) {
+        for (CreateTransactionRequest request : requests) {
+            create(userId, request.accountId(), request.toAccountId(), request.categoryId(),
+                    request.type(), request.amount(), request.date(), request.description());
+        }
+    }
+
     /** Finds the account a transfer goes to. Null for income and expenses, which stay in one account. */
     private Account resolveToAccount(TransactionType type, Long accountId, Long toAccountId, Long categoryId, Long userId) {
         if (type != TransactionType.TRANSFER) {

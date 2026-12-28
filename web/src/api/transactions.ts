@@ -54,6 +54,16 @@ export function listTransactions(accountId: number, page: number): Promise<Trans
     return request<Transaction>('POST', '/transactions', transaction )
   }
 
+/** Creates all of these, or none of them if the API refuses one. At most 1000. */
+export function importTransactions(transactions: NewTransaction[]): Promise<void> {
+  return request<void>('POST', '/transactions/import', { transactions })
+}
+
+/** Returns the account's transactions from one day up to and including another. */
+export function listTransactionsBetween(accountId: number, from: string, to: string): Promise<Transaction[]> {
+  return request<Transaction[]>('GET', `/transactions/range?accountId=${accountId}&from=${from}&to=${to}`)
+}
+
 /** Replaces a transaction's details and returns the new version. */
 export function updateTransaction(id: number, changes: TransactionChanges): Promise<Transaction> {
   return request<Transaction>('PUT', `/transactions/${id}`, changes)

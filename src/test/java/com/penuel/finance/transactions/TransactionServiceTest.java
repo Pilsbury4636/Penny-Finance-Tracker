@@ -69,6 +69,22 @@ class TransactionServiceTest extends ServiceTest {
     }
 
     @Test
+    void createAllSavesEveryOneOrNone() {
+        Long strangersAccount = accountService.create(stranger, "Theirs", AccountType.CASH, null).getId();
+        var lunch = new CreateTransactionRequest(accountId, null, categoryId, TransactionType.EXPENSE, DEC_1, "lunch", BigDecimal.TEN);
+        var pay = new CreateTransactionRequest(accountId, null, null, TransactionType.INCOME, DEC_15, "pay", BigDecimal.ONE);
+        var notTheirs = new CreateTransactionRequest(strangersAccount, null, null, TransactionType.INCOME, DEC_15, "pay", BigDecimal.ONE);
+
+        assertThatThrownBy(() -> transactionService.createAll(owner, List.of(lunch, notTheirs)))
+                .isInstanceOf(NotFoundException.class);
+        assertThat(transactionService.listForAccountBetween(accountId, owner, DEC_1, DEC_31)).isEmpty();
+
+        transactionService.createAll(owner, List.of(lunch, pay));
+        assertThat(transactionService.listForAccountBetween(accountId, owner, DEC_1, DEC_31))
+                .extracting(Transaction::getDescription).containsExactly("pay", "lunch");
+    }
+
+    @Test
     void categoryAndDescriptionAreOptional() {
         Transaction transaction = transactionService.create(owner, accountId, null, null, TransactionType.INCOME,
                 BigDecimal.ONE, DEC_1, "  ");

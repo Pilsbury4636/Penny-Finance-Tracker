@@ -312,3 +312,51 @@ test('spending shows each part of the total, and can go back a month', async () 
   expect(await screen.findByText('No expenses this month.')).toBeTruthy()
   expect(months().at(-1)! < thisMonth).toBe(true)
 })
+
+const bankFile = (text: string) => new File([text], 'bank.csv', { type: 'text/csv' })
+
+test('a bank file is checked first, then its new rows are added together', async () => {
+  api['GET /transactions/range'] = ok([transaction({ date: '2026-12-26', amount: 4.5 })])
+  api['POST /transactions/import'] = ok()
+  const user = open('/accounts/1')
+
+  await user.click(await screen.findByRole('link', { name: 'Import from your bank' }))
+  await user.upload(await screen.findByLabelText(/^CSV file/), bankFile(
+    'Date,Description,Amount\n12/26/2026,CAFE,-4.50\n12/25/2026,CAFE,-6.00\n12/24/2026,CARD PAYMENT,-30.00\n12/23/2026,PAY,100.00\n'))
+
+  expect(await screen.findByText(/^1 already in Penny/)).toBeTruthy()
+  expect(screen.getAllByRole<HTMLInputElement>('checkbox', { name: /CAFE/ }).map((box) => box.checked)).toEqual([false, true])
+  await user.selectOptions(screen.getAllByLabelText('Category for CAFE')[0], 'Food')
+  await user.selectOptions(screen.getByLabelText('Category for CARD PAYMENT'), 'Card')
+  expect(screen.getByText('Your balance goes from $500.00 to $564.00.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Add 3 transactions' }))
+
+  expect(await screen.findByRole('heading', { name: 'Checking' })).toBeTruthy()
+  // Oldest first, and the category picked on one row counts for the other with that name.
+  expect(bodies('POST /transactions/import')).toEqual([{ transactions: [
+    { accountId: 1, toAccountId: null, categoryId: null, type: 'INCOME', amount: '100.00', date: '2026-12-23', description: 'PAY' },
+    { accountId: 1, toAccountId: 2, categoryId: null, type: 'TRANSFER', amount: '30.00', date: '2026-12-24', description: 'CARD PAYMENT' },
+    { accountId: 1, toAccountId: null, categoryId: 5, type: 'EXPENSE', amount: '6.00', date: '2026-12-25', description: 'CAFE' },
+  ] }])
+})
+
+test('an import whose reply got lost is not offered a second time', async () => {
+  api['GET /transactions/range'] = ok([])
+  api['POST /transactions/import'] = () => {
+    api['GET /transactions/range'] = ok([transaction({ date: '2026-12-26', amount: 4.5 })])
+    return offline()
+  }
+  const user = open('/accounts/1/import')
+
+  await user.upload(await screen.findByLabelText(/^CSV file/), bankFile('Date,Description,Amount\n12/26/2026,CAFE,-4.50\n'))
+  await user.click(await screen.findByRole('button', { name: 'Add 1 transaction' }))
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Can't reach the server/)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add 0 transactions' }).disabled).toBe(true)
+})
+
+test('a file that is not from a bank is refused', async () => {
+  const user = open('/accounts/1/import')
+  await user.upload(await screen.findByLabelText(/^CSV file/), bankFile('hello'))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/choose CSV/)
+})

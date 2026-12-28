@@ -75,7 +75,10 @@ export function TransactionsPage({ accountId }: TransactionsPageProps) {
         <p className="headline">{formatMoney(account.currentBalance)}</p>
       </header>
       <div className="content columns">
-        <AddPanel label="Add transaction">
+        <AddPanel
+          label="Add transaction"
+          other={<Link to={`/accounts/${accountId}/import`} className="import-link">Import from your bank</Link>}
+        >
           {(close) => (
             <TransactionForm
               accountId={accountId}

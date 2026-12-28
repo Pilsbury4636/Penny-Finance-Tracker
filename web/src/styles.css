@@ -122,6 +122,20 @@ h1:focus { outline: none; }
   .columns > .add { grid-area: 1 / 2; }
 }
 .add > button { width: 100%; }
+.import-link { display: block; margin-top: 1rem; text-align: center; font-size: 0.9375rem; }
+
+.import { display: grid; gap: 1.5rem; }
+.import h1, .import h2 { margin: 0; }
+.import h2 + .hint { margin-top: 0.25rem; }
+.import summary { cursor: pointer; font-size: 0.9375rem; }
+.import .row select { width: 9rem; margin-top: 0.25rem; padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+.file-settings { display: grid; gap: 1rem; margin-top: 1rem; }
+.tick { display: flex; gap: 0.75rem; min-width: 0; cursor: pointer; }
+.tick > input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.125rem 0 0; accent-color: var(--text); }
+.tick > span { min-width: 0; }
+.tick .row-title, .tick .hint { display: block; }
+.import-end { display: grid; gap: 0.5rem; margin-top: 1.5rem; }
+.import-end button { margin-top: 0.5rem; }
 
 /* How the money is split: one block for each account, to scale, and what is owed under it on the same scale. */
 .strip { display: flex; gap: 2px; height: 2.75rem; margin-top: 1rem; }

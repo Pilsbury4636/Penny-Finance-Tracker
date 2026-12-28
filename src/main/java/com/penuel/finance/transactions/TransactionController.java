@@ -42,6 +42,12 @@ public class TransactionController {
         return TransactionResponse.from(transaction);
     }
 
+    @PostMapping("/import")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void createAll(@CurrentUserId Long userId, @Valid @RequestBody ImportTransactionsRequest request) {
+        transactionService.createAll(userId, request.transactions());
+    }
+
     @GetMapping("/{id}")
     public TransactionResponse get(@CurrentUserId Long userId, @PathVariable Long id) {
         return TransactionResponse.from(transactionService.get(id, userId));

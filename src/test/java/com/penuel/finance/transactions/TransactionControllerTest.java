@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,10 @@ class TransactionControllerTest {
     private static final Long TRANSACTION_ID = 99L;
     private static final BigDecimal AMOUNT = new BigDecimal("50.25");
     private static final LocalDate DATE = LocalDate.of(2026, 12, 1);
+
+    private static final String IMPORTED = """
+            {"accountId": 42, "categoryId": 5, "type": "EXPENSE", "amount": 50.25,
+             "date": "2026-12-01", "description": "lunch"}""";
 
     @Autowired
     private MockMvc mvc;
@@ -98,6 +103,26 @@ class TransactionControllerTest {
         mvc.perform(post("/api/transactions").with(asUser(USER_ID))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void importPassesEveryTransactionAndReturns204() throws Exception {
+        mvc.perform(post("/api/transactions/import").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactions\": [" + IMPORTED + "]}"))
+                .andExpect(status().isNoContent());
+        verify(transactionService).createAll(USER_ID, List.of(new CreateTransactionRequest(
+                ACCOUNT_ID, null, CATEGORY_ID, TransactionType.EXPENSE, DATE, "lunch", AMOUNT)));
+    }
+
+    @Test
+    void importRejectsNoneTooManyOrOneInvalid() throws Exception {
+        String tooMany = String.join(",", Collections.nCopies(1001, IMPORTED));
+        for (String list : List.of("", "null", tooMany, IMPORTED + "," + IMPORTED.replace("50.25", "-1"))) {
+            mvc.perform(post("/api/transactions/import").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"transactions\": [" + list + "]}"))
+                    .andExpect(status().isBadRequest());
+        }
         verifyNoInteractions(transactionService);
     }
 

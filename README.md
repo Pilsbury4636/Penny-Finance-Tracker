@@ -18,6 +18,7 @@ accounts to change as you like, with no sign-up.
 - Tracks checking, savings, credit card, cash and investment accounts
 - Records income, expenses and transfers between accounts
 - Shows each month's spending by categories you create yourself
+- Imports transactions from a bank's CSV file, and skips the ones it already has
 - Sets a monthly budget for a category and shows how much is left
 
 ## Built with
