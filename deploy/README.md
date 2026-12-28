@@ -51,7 +51,74 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 Use new values here, not the ones in your own `.env`.
 
-## Every time you want to publish
+## Publish by itself
+
+Every push to `main` that passes the tests is published by [the workflow](../.github/workflows/tests.yml). GitHub proves
+to AWS which repository and branch it is, and gets access for an hour. No key is stored. Once:
+
+1. **Let the server take commands.** IAM > Roles > `penny-server`: add a second inline policy, `penny-commands`. This is
+   Amazon's own policy for this without its access to every parameter:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Action": [
+         "ssm:UpdateInstanceInformation",
+         "ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel",
+         "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel",
+         "ec2messages:AcknowledgeMessage", "ec2messages:DeleteMessage", "ec2messages:FailMessage",
+         "ec2messages:GetEndpoint", "ec2messages:GetMessages", "ec2messages:SendReply"
+       ],
+       "Resource": "*"
+     }]
+   }
+   ```
+
+2. **Let AWS recognize GitHub.** IAM > Identity providers > Add provider: OpenID Connect,
+   `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
+3. **Role.** Create `penny-publish` with this trust policy. `gh api repos/OWNER/REPO/actions/oidc/customization/sub` shows
+   the start of the `sub` value for your repository.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Principal": { "Federated": "arn:aws:iam::ACCOUNT:oidc-provider/token.actions.githubusercontent.com" },
+       "Action": "sts:AssumeRoleWithWebIdentity",
+       "Condition": { "StringEquals": {
+         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+         "token.actions.githubusercontent.com:sub": "repo:OWNER@OWNER_ID/REPO@REPO_ID:ref:refs/heads/main"
+       } }
+     }]
+   }
+   ```
+
+   And this inline policy. It can run any command, but only on this one server:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "ssm:SendCommand",
+         "Resource": [
+           "arn:aws:ec2:us-east-2:ACCOUNT:instance/SERVER_ID",
+           "arn:aws:ssm:us-east-2::document/AWS-RunShellScript"
+         ]
+       },
+       { "Effect": "Allow", "Action": "ssm:GetCommandInvocation", "Resource": "*" }
+     ]
+   }
+   ```
+
+4. **Tell GitHub.** Repository > Settings > Secrets and variables > Actions: `AWS_PUBLISH_ROLE` is the ARN of
+   `penny-publish`, and `AWS_SERVER_ID` is the server's instance ID.
+
+## Publish by hand
 
 In the main folder. The first time takes a few minutes longer, because it also sets up the server.
 

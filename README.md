@@ -1,6 +1,6 @@
 # Penny
 
-[![Tests](https://github.com/Pilsbury4636/finance/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Pilsbury4636/finance/actions/workflows/tests.yml)
+[![Tests](https://github.com/Pilsbury4636/Penny-Finance-Tracker/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Pilsbury4636/Penny-Finance-Tracker/actions/workflows/tests.yml)
 
 A personal finance app that shows what you have, what you owe and where your money goes.
 
@@ -43,7 +43,8 @@ flowchart LR
 ```
 
 The database has no public address and accepts connections only from the server. The server's IAM role can read
-Penny's secrets and nothing else. The steps are in [deploy/README.md](deploy/README.md).
+Penny's secrets and no others. Every push to `main` that passes the tests is published by GitHub Actions, which gets
+short-lived access to AWS instead of a stored key. The steps are in [deploy/README.md](deploy/README.md).
 
 ## Known limits
 

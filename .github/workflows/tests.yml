@@ -1,6 +1,12 @@
 name: Tests
 
-on: push
+on:
+  push:
+    # Changing only documentation publishes nothing.
+    paths-ignore: ['**.md', 'docs/**']
+
+# One run at a time per branch, so an older version can't be published after a newer one.
+concurrency: ${{ github.ref }}
 
 permissions:
   contents: read
@@ -36,3 +42,58 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+
+  # Publishes to AWS. Its log is public, so it never shows the server's own output.
+  publish:
+    needs: [server, website]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # to put the build in the "live" release, where the server gets it
+      id-token: write # to prove to AWS that this is the main branch of this repository
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SERVER_ID: ${{ secrets.AWS_SERVER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build
+        run: |
+          bash ./gradlew -q bootJar
+          (cd web && npm ci && npm run build)
+          mkdir penny
+          cp build/libs/finance-0.0.1-SNAPSHOT.jar penny/penny.jar
+          cp -r web/dist penny/web
+          cp -r deploy penny/deploy
+          tar -czf penny.tgz -C penny .
+      - name: Upload the build
+        run: |
+          gh release view live > /dev/null 2>&1 || gh release create live --prerelease --title "Live version" --notes "The build that runs on trackpenny.app. Replaced by every publish."
+          gh release upload live penny.tgz --clobber
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_PUBLISH_ROLE }}
+          aws-region: us-east-2
+      - name: Install it on the server
+        run: |
+          # The server only installs a file with exactly this checksum.
+          jq -n --arg sum "$(sha256sum penny.tgz | cut -d ' ' -f 1)" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/live/penny.tgz" \
+            '{commands: ["set -eu", "cd $(mktemp -d)", "curl -fsSL --retry 5 -o penny.tgz \($url)", "echo \"\($sum)  penny.tgz\" | sha256sum -c", "tar -xzf penny.tgz", "bash deploy/install.sh trackpenny.app", "rm -rf \"$PWD\""], executionTimeout: ["300"]}' > command.json
+          id=$(aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$SERVER_ID" --parameters file://command.json --query Command.CommandId --output text)
+          status=Pending
+          while [[ $status == Pending || $status == InProgress || $status == Delayed ]]; do
+            sleep 5
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$SERVER_ID" --query Status --output text)
+          done
+          echo "$status"
+          [[ $status == Success ]] || { echo "::error::Publishing failed. The reason is in the server's log: see deploy/README.md."; exit 1; }
