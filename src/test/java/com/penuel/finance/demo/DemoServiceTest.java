@@ -41,7 +41,8 @@ class DemoServiceTest extends ServiceTest {
         assertThat(first).isNotEqualTo(second);
         List<Account> accounts = accountService.getByUserId(first);
         assertThat(accounts).hasSize(4);
-        assertThat(categoryService.listForUser(first)).hasSize(5);
+        assertThat(categoryService.listForUser(first)).hasSize(5)
+                .filteredOn(category -> category.getMonthlyBudget() != null).hasSize(4);
         assertThat(accounts).filteredOn(account -> account.getType() == AccountType.CHECKING).singleElement()
                 .satisfies(checking -> assertThat(
                         transactionService.listForAccount(checking.getId(), first, PageRequest.of(0, 100)))

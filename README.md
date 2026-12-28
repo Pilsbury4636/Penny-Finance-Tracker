@@ -18,6 +18,7 @@ accounts to change as you like, with no sign-up.
 - Tracks checking, savings, credit card, cash and investment accounts
 - Records income, expenses and transfers between accounts
 - Shows each month's spending by categories you create yourself
+- Sets a monthly budget for a category and shows how much is left
 
 ## Built with
 
@@ -42,18 +43,6 @@ flowchart LR
 
 The database has no public address and accepts connections only from the server. The server's IAM role can read
 Penny's secrets and nothing else. The steps are in [deploy/README.md](deploy/README.md).
-
-## Decisions
-
-- **Balances are calculated, not stored.** A balance is the opening amount plus the account's transactions, so it can
-  never disagree with them.
-- **A transfer is one row,** with a "from" and a "to" account. Money can't leave one account without reaching the
-  other, and paying a credit card doesn't count as spending.
-- **The website's login is in an HttpOnly cookie,** which JavaScript can't read. It counts only together with a
-  header that other websites can't send, which stops them from acting as the user.
-- **Logins can be ended early.** Every token belongs to a session in the database, so logging out works at once.
-- **Each demo visitor gets their own user,** so visitors never see each other's changes. Ended demos are deleted.
-- **The tests use a real PostgreSQL,** the same major version as the live one, instead of an in-memory substitute.
 
 ## Known limits
 
@@ -107,5 +96,5 @@ npm.cmd run build
 
 ## Change the database
 
-Add a new file in `src/main/resources/db/migration`, such as `V6__add_budgets.sql`. The API runs it at the next
+Add a new file in `src/main/resources/db/migration`, such as `V7__add_notes.sql`. The API runs it at the next
 start. Never edit a file that has already run.

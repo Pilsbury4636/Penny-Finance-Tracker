@@ -11,7 +11,7 @@ type Reply = { status: number; body?: unknown }
 const penny = { id: 1, username: 'penny', email: 'penny@example.com', createdAt: '' }
 const checking = { id: 1, name: 'Checking', type: 'CHECKING', openingBalance: 0, currentBalance: 500, createdAt: '' }
 const card = { id: 2, name: 'Card', type: 'CREDIT_CARD', openingBalance: 0, currentBalance: -120.5, createdAt: '' }
-const food = { id: 5, name: 'Food' }
+const food = { id: 5, name: 'Food', monthlyBudget: null }
 
 /** The replies of a pretend API, such as 'GET /accounts'. A test changes the ones it cares about. */
 let api: Record<string, (sent: Sent) => Reply>
@@ -261,6 +261,37 @@ test('a category name that is taken keeps the form open with the reason', async 
 
   expect((await screen.findByRole('alert')).textContent).toBe('You already have a category named Food')
   expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Food')
+})
+
+test('editing a category sends only the budget that changed, and an empty one takes it away', async () => {
+  api['GET /categories'] = ok([{ ...food, monthlyBudget: 300 }])
+  api['PUT /categories/5/budget'] = ok()
+  const user = open('/categories')
+
+  expect(await screen.findByText('$300.00 a month')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Edit Food' }))
+  await user.clear(screen.getByLabelText(/^Monthly budget/))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+
+  await screen.findByRole('button', { name: 'Edit Food' })
+  expect(bodies('PUT /categories/5/budget')).toEqual([{ monthlyBudget: null }])
+  expect(bodies('PATCH /categories/5')).toEqual([])
+})
+
+test('spending says how much of each budget is left, also before anything is spent', async () => {
+  api['GET /categories'] = ok([
+    { ...food, monthlyBudget: 300 }, { id: 6, name: 'Fun', monthlyBudget: 60 }, { id: 7, name: 'Bus', monthlyBudget: 50 },
+  ])
+  api['GET /transactions/spending'] = ok([
+    { categoryId: 5, categoryName: 'Food', total: 212.1 }, { categoryId: 6, categoryName: 'Fun', total: 66.05 },
+  ])
+  open('/spending')
+
+  expect(await screen.findByText('$87.90 left of $300.00')).toBeTruthy()
+  expect(screen.getByText('$6.05 over your $60.00 budget')).toBeTruthy()
+  const bus = within(screen.getByText('Bus').closest('li')!)
+  expect(bus.getByText('$50.00 left of $50.00')).toBeTruthy()
+  expect(bus.queryByText(/%/)).toBeNull()
 })
 
 test('spending shows each part of the total, and can go back a month', async () => {

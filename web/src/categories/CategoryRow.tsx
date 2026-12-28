@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { deleteCategory, type Category } from '../api/categories'
+import { formatMoney } from '../format'
 import { useSubmit } from '../useSubmit'
 import { CategoryForm } from './CategoryForm'
 
@@ -8,13 +9,14 @@ type CategoryRowProps = {
   onChanged: () => void
 }
 
-/** One line in the list. It turns into a form while it is being renamed. */
+/** One line in the list. It turns into a form while it is being changed. */
 export function CategoryRow({ category, onChanged }: CategoryRowProps) {
   // 'closed' means the form was just closed: the focus then goes back to the button that opened it.
   const [form, setForm] = useState<'untouched' | 'open' | 'closed'>('untouched')
   const { error, sending: deleting, submit } = useSubmit()
 
-  function handleSaved() {
+  /** Also after cancelling: the name may have been saved when the budget wasn't, so the list reloads. */
+  function handleClosed() {
     setForm('closed')
     onChanged()
   }
@@ -30,7 +32,7 @@ export function CategoryRow({ category, onChanged }: CategoryRowProps) {
   if (form === 'open') {
     return (
       <li className="row-form">
-        <CategoryForm category={category} onSaved={handleSaved} onCancel={() => setForm('closed')} />
+        <CategoryForm category={category} onSaved={handleClosed} onCancel={handleClosed} />
       </li>
     )
   }
@@ -39,17 +41,18 @@ export function CategoryRow({ category, onChanged }: CategoryRowProps) {
     <li className="row">
       <div>
         <p className="row-title">{category.name}</p>
+        {category.monthlyBudget !== null && <p className="hint">{formatMoney(category.monthlyBudget)} a month</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="row-end row-actions">
         <button
             type="button"
             className="link"
-            aria-label={`Rename ${category.name}`}
+            aria-label={`Edit ${category.name}`}
             autoFocus={form === 'closed'}
             onClick={() => setForm('open')}
           >
-          Rename
+          Edit
         </button>
         <button
           type="button"

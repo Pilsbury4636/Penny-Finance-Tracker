@@ -8,9 +8,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -39,20 +41,22 @@ class CategoryControllerTest {
     private CategoryService categoryService;
 
     private static Category food() {
-        Category category = new Category(new User("penny", "penny@example.com", "test-hash"), "Food");
+        Category category = new Category(new User("penny", "penny@example.com", "test-hash"), "Food",
+                new BigDecimal("300.00"));
         ReflectionTestUtils.setField(category, "id", CATEGORY_ID);
         return category;
     }
 
     @Test
     void createReturns201() throws Exception {
-        when(categoryService.create(USER_ID, "Food")).thenReturn(food());
+        when(categoryService.create(USER_ID, "Food", new BigDecimal("300.00"))).thenReturn(food());
 
         mvc.perform(post("/api/categories").with(asUser(USER_ID))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Food\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Food\", \"monthlyBudget\": \"300.00\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(42))
-                .andExpect(jsonPath("$.name").value("Food"));
+                .andExpect(jsonPath("$.name").value("Food"))
+                .andExpect(jsonPath("$.monthlyBudget").value(300.00));
     }
 
     @Test
@@ -93,6 +97,33 @@ class CategoryControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Groceries\"}"))
                 .andExpect(status().isNoContent());
         verify(categoryService).rename(CATEGORY_ID, USER_ID, "Groceries");
+    }
+
+    @Test
+    void setBudgetReturns204AndNullTakesItAway() throws Exception {
+        mvc.perform(put("/api/categories/42/budget").with(asUser(USER_ID))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"monthlyBudget\": \"250.50\"}"))
+                .andExpect(status().isNoContent());
+        verify(categoryService).setBudget(CATEGORY_ID, USER_ID, new BigDecimal("250.50"));
+
+        mvc.perform(put("/api/categories/42/budget").with(asUser(USER_ID))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"monthlyBudget\": null}"))
+                .andExpect(status().isNoContent());
+        verify(categoryService).setBudget(CATEGORY_ID, USER_ID, null);
+    }
+
+    @Test
+    void createAndSetBudgetRejectInvalidBudgets() throws Exception {
+        for (String budget : List.of("0", "-5", "10.005")) {
+            mvc.perform(put("/api/categories/42/budget").with(asUser(USER_ID))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"monthlyBudget\": " + budget + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.monthlyBudget").exists());
+            mvc.perform(post("/api/categories").with(asUser(USER_ID)).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\": \"Food\", \"monthlyBudget\": " + budget + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(categoryService);
     }
 
     @Test

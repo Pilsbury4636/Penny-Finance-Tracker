@@ -1,5 +1,6 @@
 package com.penuel.finance.category;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -39,7 +40,7 @@ public class CategoryService {
     }
 
     @Transactional
-    public Category create(Long userId, String name) {
+    public Category create(Long userId, String name, BigDecimal monthlyBudget) {
         User user = users.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
@@ -50,7 +51,7 @@ public class CategoryService {
         if (categories.existsByUserIdAndNameIgnoreCase(userId, trimmedName)) {
             throw new ConflictException("You already have a category named " + trimmedName);
         }
-        return categories.save(new Category(user, trimmedName));
+        return categories.save(new Category(user, trimmedName, monthlyBudget));
     }
 
     @Transactional
@@ -66,6 +67,12 @@ public class CategoryService {
                     throw new ConflictException("You already have a category named " + trimmedName);
                 });
         category.setName(trimmedName);
+    }
+
+    /** Null takes the budget away. */
+    @Transactional
+    public void setBudget(Long id, Long userId, BigDecimal monthlyBudget) {
+        get(id, userId).setMonthlyBudget(monthlyBudget);
     }
 
     @Transactional

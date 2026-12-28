@@ -175,6 +175,10 @@ section:first-child > .day { margin-top: 0; }
 .month-picker h2 { margin: 0; }
 .spending { margin-top: 1rem; }
 .spending-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.375rem 1rem; padding: 0.625rem 0; }
-.spending-row .bar { grid-column: 1 / -1; }
-.spending-row .hint { display: inline-block; min-width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; }
-.bar { min-width: 2px; height: 0.875rem; background: var(--text); }
+.spending-row .bars { grid-column: 1 / -1; display: grid; }
+.spending-row .percent { display: inline-block; min-width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+/* The budget is a pale bar on the same scale, with the spending drawn over it. */
+.bar { grid-area: 1 / 1; min-width: 2px; height: 0.875rem; background: var(--text); }
+.bar.budget { background: var(--line); }
+.budget-note { grid-column: 1 / -1; font-size: 0.875rem; color: var(--muted); }
+.budget-note.over { font-weight: 600; color: var(--text); }

@@ -57,7 +57,7 @@ class TransactionControllerTest {
         User user = new User("penny", "penny@example.com", "test-hash");
         Account account = new Account(user, "Checking", AccountType.CHECKING, null);
         Account toAccount = new Account(user, "Card", AccountType.CREDIT_CARD, null);
-        Category category = new Category(user, "Food");
+        Category category = new Category(user, "Food", null);
         Transaction transaction = new Transaction(account, toAccount, category, TransactionType.EXPENSE, AMOUNT, DATE, "lunch");
         ReflectionTestUtils.setField(account, "id", ACCOUNT_ID);
         ReflectionTestUtils.setField(toAccount, "id", TO_ACCOUNT_ID);

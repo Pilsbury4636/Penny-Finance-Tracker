@@ -1,7 +1,9 @@
 package com.penuel.finance.category;
 
-public record CategoryResponse(Long id, String name) {
+import java.math.BigDecimal;
+
+public record CategoryResponse(Long id, String name, BigDecimal monthlyBudget) {
     public static CategoryResponse from(Category category) {
-        return new CategoryResponse(category.getId(), category.getName());
+        return new CategoryResponse(category.getId(), category.getName(), category.getMonthlyBudget());
     }
 }

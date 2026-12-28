@@ -44,7 +44,7 @@ class TransactionServiceTest extends ServiceTest {
         owner = newUser();
         stranger = newUser();
         accountId = accountService.create(owner, "Checking", AccountType.CHECKING, null).getId();
-        categoryId = categoryService.create(owner, "Food").getId();
+        categoryId = categoryService.create(owner, "Food", null).getId();
     }
 
     private Transaction expense(LocalDate date) {
@@ -80,7 +80,7 @@ class TransactionServiceTest extends ServiceTest {
     @Test
     void spendingAddsUpOneMonthPerCategory() {
         Long secondAccount = accountService.create(owner, "Cash", AccountType.CASH, null).getId();
-        Long rent = categoryService.create(owner, "Rent").getId();
+        Long rent = categoryService.create(owner, "Rent", null).getId();
         expense(DEC_1);
         expense(DEC_31);
         spend(secondAccount, rent, "50.25", DEC_15);
@@ -188,7 +188,7 @@ class TransactionServiceTest extends ServiceTest {
 
     @Test
     void cannotUseAnotherUsersAccountOrCategory() {
-        Long strangersCategory = categoryService.create(stranger, "Food").getId();
+        Long strangersCategory = categoryService.create(stranger, "Food", null).getId();
         Long id = expense(DEC_1).getId();
 
         assertThatThrownBy(() -> transactionService.create(stranger, accountId, null, null, TransactionType.INCOME,

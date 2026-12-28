@@ -1,5 +1,7 @@
 package com.penuel.finance.category;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -33,12 +35,17 @@ public class Category {
     @Column(nullable = false, length = 50)
     private String name;
 
+    /** Null means no budget. */
+    @Column(name = "monthly_budget", precision = 19, scale = 4)
+    private BigDecimal monthlyBudget;
+
     protected Category() {
     }
 
-    public Category(User user, String name) {
+    public Category(User user, String name, BigDecimal monthlyBudget) {
         this.user = user;
         this.name = name;
+        this.monthlyBudget = monthlyBudget;
     }
 
     public Long getId() {
@@ -51,5 +58,13 @@ public class Category {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public BigDecimal getMonthlyBudget() {
+        return monthlyBudget;
+    }
+
+    public void setMonthlyBudget(BigDecimal monthlyBudget) {
+        this.monthlyBudget = monthlyBudget;
     }
 }

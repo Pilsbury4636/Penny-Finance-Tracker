@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'vitest'
 import { createAccount, deleteAccount, getAccount, renameAccount, updateBalance } from '../src/api/accounts.ts'
-import { createCategory, deleteCategory, listCategories, renameCategory } from '../src/api/categories.ts'
+import { createCategory, deleteCategory, listCategories, renameCategory, setBudget } from '../src/api/categories.ts'
 import { getMe, login, logout, register } from '../src/api/auth.ts'
 import { ApiError } from '../src/api/client.ts'
 import { createTransaction, deleteTransaction, getSpending, listTransactions, updateTransaction } from '../src/api/transactions.ts'
@@ -100,15 +100,17 @@ test('edits, renames and deletes the right account', async () => {
 test('lists, adds, renames and deletes categories', async () => {
   replyWith(200, [])
   await listCategories()
-  await createCategory('Food')
+  await createCategory('Food', null)
   replyWith(204)
   await renameCategory(3, 'Groceries')
+  await setBudget(3, '300')
   await deleteCategory(3)
 
   assert.deepEqual(sent.map(({ method, url, body }) => ({ method, url, body })), [
     { method: 'GET', url: '/api/categories', body: undefined },
-    { method: 'POST', url: '/api/categories', body: { name: 'Food' } },
+    { method: 'POST', url: '/api/categories', body: { name: 'Food', monthlyBudget: null } },
     { method: 'PATCH', url: '/api/categories/3', body: { name: 'Groceries' } },
+    { method: 'PUT', url: '/api/categories/3/budget', body: { monthlyBudget: '300' } },
     { method: 'DELETE', url: '/api/categories/3', body: undefined },
   ])
 })

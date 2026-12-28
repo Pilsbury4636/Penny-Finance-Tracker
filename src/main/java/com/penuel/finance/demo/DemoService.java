@@ -79,11 +79,11 @@ public class DemoService {
         Account card = account(user, "Travel card", AccountType.CREDIT_CARD, "-185.20");
         account(user, "Wallet", AccountType.CASH, "60");
 
-        Category rent = categories.save(new Category(user, "Rent"));
-        Category groceries = categories.save(new Category(user, "Groceries"));
-        Category eatingOut = categories.save(new Category(user, "Eating out"));
-        Category transport = categories.save(new Category(user, "Transport"));
-        Category bills = categories.save(new Category(user, "Bills"));
+        Category rent = categories.save(new Category(user, "Rent", null));
+        Category groceries = categories.save(new Category(user, "Groceries", new BigDecimal("300")));
+        Category eatingOut = categories.save(new Category(user, "Eating out", new BigDecimal("60")));
+        Category transport = categories.save(new Category(user, "Transport", new BigDecimal("50")));
+        Category bills = categories.save(new Category(user, "Bills", new BigDecimal("150")));
 
         List<Transaction> sample = new ArrayList<>();
         for (int monthsAgo = MONTHS - 1; monthsAgo >= 0; monthsAgo--) {
